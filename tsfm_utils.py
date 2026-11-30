@@ -130,6 +130,140 @@ def make_windows(data, origins, context_length, horizon):
     return context, future
 
 
+SLEEP_CHANNELS = ["EEG Fpz-Cz", "EEG Pz-Oz"]
+SLEEP_STAGES = ["W", "N1", "N2", "N3", "REM"]
+# Stages 3 and 4 merged into N3 (AASM); "Sleep stage ?" and movements are dropped
+ANNOTATION_TO_STAGE = {
+    "Sleep stage W": "W",
+    "Sleep stage 1": "N1",
+    "Sleep stage 2": "N2",
+    "Sleep stage 3": "N3",
+    "Sleep stage 4": "N3",
+    "Sleep stage R": "REM",
+}
+SLEEP_EPOCH_SECONDS = 30.0
+
+
+def load_sleep_data(n_subjects=1, subjects=None):
+    """30 s epochs of the first night of the first subjects of Sleep Physionet (Sleep-EDF, 100 Hz).
+
+    ``subjects`` picks other subjects than the first ``n_subjects``: they are sorted
+    by age, 0-19 are 25-34 years old, 40-59 are 66-74, 60-77 are 85-101.
+
+    Returns ``X`` ``(n_epochs, 2, 3000)`` in µV, ``y`` the index of the stage
+    in ``SLEEP_STAGES``, and ``subject`` the subject of each epoch.
+    """
+    import mne
+    from mne.datasets.sleep_physionet.age import fetch_data
+
+    mne.set_log_level("WARNING")
+    files = fetch_data(subjects=list(range(n_subjects) if subjects is None else subjects), recording=[1], on_missing="warn")
+
+    X, y, subject = [], [], []
+    for psg_file, hypnogram_file in files:
+        raw = mne.io.read_raw_edf(psg_file, include=SLEEP_CHANNELS, preload=True)
+        raw.set_annotations(mne.read_annotations(hypnogram_file), emit_warning=False)
+        # Keep 30 min of wake before the first and after the last sleep epoch
+        sleep = [a for a in raw.annotations
+                 if a["description"] not in ("Sleep stage W", "Sleep stage ?", "Movement time")]
+        tmin = max(sleep[0]["onset"] - 30 * 60, 0)
+        tmax = min(sleep[-1]["onset"] + sleep[-1]["duration"] + 30 * 60, raw.times[-1])
+        raw.crop(tmin, tmax)
+
+        events, event_id = mne.events_from_annotations(
+            raw, event_id={k: i for i, k in enumerate(ANNOTATION_TO_STAGE)},
+            chunk_duration=SLEEP_EPOCH_SECONDS,
+        )
+        epochs = mne.Epochs(
+            raw, events, event_id, tmin=0, tmax=SLEEP_EPOCH_SECONDS - 1 / raw.info["sfreq"],
+            baseline=None, preload=True, on_missing="ignore",  # no stage 4 in some nights
+        )
+        id_to_stage = {v: ANNOTATION_TO_STAGE[k] for k, v in event_id.items()}
+        y_night = np.array([SLEEP_STAGES.index(id_to_stage[e]) for e in epochs.events[:, 2]])
+        # Files are named SC4ssN..., with ss the subject: robust to a missing subject
+        subj = int(Path(psg_file).name[3:5])
+        X.append(epochs.get_data(units="uV"))
+        y.append(y_night)
+        subject.append(np.full(len(y_night), subj))
+
+    return np.concatenate(X), np.concatenate(y), np.concatenate(subject)
+
+
+MI_RUNS = [4, 8, 12]  # the subject imagines opening and closing the left or the right fist
+MI_CLASSES = ["left fist", "right fist"]
+
+
+def load_motor_imagery(subjects=range(1, 11), tmax=4.0):
+    """Motor imagery trials of Physionet EEG Motor Movement/Imagery (EEGBCI), 64 channels at 160 Hz.
+
+    Returns ``X`` ``(n_trials, 64, n_times)`` in µV, from the cue to ``tmax`` s
+    after it, ``y`` the index of the class in ``MI_CLASSES``, ``subject``, and the
+    channel names in the 10-10 system.
+    """
+    import mne
+    from mne.datasets import eegbci
+
+    mne.set_log_level("WARNING")
+    X, y, subject = [], [], []
+    for subj in subjects:
+        files = eegbci.load_data(subj, MI_RUNS, update_path=False)
+        raw = mne.concatenate_raws([mne.io.read_raw_edf(f, preload=True) for f in files])
+        eegbci.standardize(raw)  # "C3.." -> "C3"
+        events, _ = mne.events_from_annotations(raw, event_id={"T1": 0, "T2": 1})
+        epochs = mne.Epochs(raw, events, tmin=0, tmax=tmax - 1 / raw.info["sfreq"], baseline=None, preload=True)
+        X.append(epochs.get_data(units="uV"))
+        y.append(epochs.events[:, 2])
+        subject.append(np.full(len(epochs), subj))
+    return np.concatenate(X), np.concatenate(y), np.concatenate(subject), epochs.ch_names
+
+
+SIENA_URL = "https://physionet.org/files/siena-scalp-eeg/1.0.0"
+SIENA_SFREQ = 200
+# Seizure of each recording of patient PN00, in seconds from its start, from
+# Seizures-list-PN00.txt (clock times minus the registration start). The list
+# gives 19.29.29 as the end of the seizure of PN00-3, one hour after its start:
+# we read 18.29.29, a seizure of 60 s like the others.
+SIENA_SEIZURES = {
+    "PN00-1": (1143, 1213),
+    "PN00-2": (1220, 1274),
+    "PN00-3": (765, 825),
+    "PN00-4": (1006, 1080),
+    "PN00-5": (904, 971),
+}
+
+
+def load_siena(recordings=tuple(SIENA_SEIZURES), window_seconds=10):
+    """Windows of the recordings of patient PN00 of Siena Scalp EEG (PhysioNet, CC BY 4.0).
+
+    Each recording (about 40 min, 90 MB) is downloaded to ``~/mne_data``, its
+    29 EEG channels are resampled from 512 to 200 Hz and cut into windows of
+    ``window_seconds``. Returns ``X`` ``(n_windows, 29, n_times)`` in µV (float32),
+    ``y`` 1 when the centre of the window is in the seizure, ``recording``, the
+    ``start`` of each window in seconds, and the channel names.
+    """
+    import mne
+    import pooch
+
+    mne.set_log_level("WARNING")
+    folder = Path.home() / "mne_data" / "siena-scalp-eeg"
+    X, y, recording, start = [], [], [], []
+    for name in recordings:
+        patient = name.split("-")[0]
+        path = pooch.retrieve(f"{SIENA_URL}/{patient}/{name}.edf", known_hash=None, fname=f"{name}.edf", path=folder)
+        raw = mne.io.read_raw_edf(path, include=r"EEG .*", preload=True)
+        raw.rename_channels(lambda ch: ch.removeprefix("EEG "))
+        raw.resample(SIENA_SFREQ)
+        data = raw.get_data(units="uV").astype(np.float32)
+        size = int(window_seconds * SIENA_SFREQ)
+        n_windows = data.shape[1] // size
+        X.append(data[:, :n_windows * size].reshape(len(raw.ch_names), n_windows, size).transpose(1, 0, 2))
+        starts = np.arange(n_windows) * window_seconds
+        onset, end = SIENA_SEIZURES[name]
+        y.append(((starts + window_seconds / 2 >= onset) & (starts + window_seconds / 2 < end)).astype(int))
+        recording.append(np.full(n_windows, name))
+        start.append(starts)
+    return np.concatenate(X), np.concatenate(y), np.concatenate(recording), np.concatenate(start), raw.ch_names
+
 # --- Metrics ----------------------------------------------------------------
 
 def mase(y_true, quantiles, context, season=WEEK):
@@ -181,6 +315,165 @@ def plot_forecast(index, context, future, quantiles, ax=None, label="forecast", 
     ax.fill_between(ahead, quantiles[:, 0], quantiles[:, -1], color=line.get_color(), alpha=0.25)
     ax.legend(loc="upper left")
     return ax
+
+
+def plot_hypnogram(stages, ax=None, epoch_seconds=SLEEP_EPOCH_SECONDS, **kwargs):
+    """Plot a night of sleep stages (indices in ``SLEEP_STAGES``), deepest sleep at the bottom."""
+    if ax is None:
+        _, ax = plt.subplots(figsize=(12, 2.5))
+    # Clinical order, top to bottom: W, REM, N1, N2, N3
+    order = ["W", "REM", "N1", "N2", "N3"]
+    level = np.array([order.index(SLEEP_STAGES[s]) for s in stages])
+    hours = np.arange(len(stages)) * epoch_seconds / 3600
+    ax.step(hours, level, where="post", **kwargs)
+    ax.set_yticks(range(len(order)), order)
+    ax.set_ylim(len(order) - 0.5, -0.5)
+    ax.set_xlabel("Time (hours)")
+    return ax
+
+
+# --- EEG models -------------------------------------------------------------
+
+EEG_BANDS = {"delta": (0.5, 4), "theta": (4, 8), "alpha": (8, 13), "beta": (13, 30), "gamma": (30, 45)}
+
+
+def band_power(X, sfreq, bands=EEG_BANDS):
+    """Log power of each channel in each frequency band, ``(n, n_chans * n_bands)``.
+
+    The classic hand-made features of EEG, and a baseline for any model.
+    """
+    from scipy.signal import welch
+
+    freqs, psd = welch(X, fs=sfreq, nperseg=min(X.shape[-1], int(2 * sfreq)), axis=-1)
+    power = [psd[..., (freqs >= low) & (freqs < high)].mean(-1) for low, high in bands.values()]
+    return np.log(np.stack(power, axis=-1)).reshape(len(X), -1)
+
+
+def cmmn(X, domain, reference, filter_size=128):
+    """Convolutional Monge Mapping Normalization (Gnassounou et al., NeurIPS 2023).
+
+    Filters the signals of each domain (a subject, a recording) so that the power
+    spectrum of each channel matches a barycentre of the spectra of the
+    ``reference`` domains. A new domain needs only its own unlabelled signals.
+
+    X : ``(n, n_chans, n_times)``; domain : ``(n,)``; reference : the domains
+    whose barycentre is the target, usually the training ones.
+    """
+    from scipy.signal import fftconvolve, welch
+
+    psd = {d: welch(X[domain == d], nperseg=filter_size, axis=-1)[1].mean(0) for d in np.unique(domain)}
+    barycentre = np.mean([np.sqrt(psd[d]) for d in np.unique(reference)], axis=0) ** 2
+    X_mapped = np.empty_like(X)
+    for d, p in psd.items():
+        # Filter whose Fourier transform is sqrt(barycentre / psd), centred in time
+        h = np.fft.fftshift(np.fft.irfft(np.sqrt(barycentre / p), n=filter_size, axis=-1), axes=-1)
+        X_mapped[domain == d] = fftconvolve(X[domain == d], h[None], mode="same", axes=-1)
+    return X_mapped
+
+
+def train_classifier(model, X, y, n_epochs=10, batch_size=64, lr=1e-3, seed=0):
+    """Train a torch classifier on ``X`` ``(n, n_chans, n_times)`` with a class-weighted loss."""
+    torch.manual_seed(seed)
+    rng = np.random.default_rng(seed)
+    X, y = torch.as_tensor(X, dtype=torch.float32), torch.as_tensor(y)
+    counts = torch.bincount(y).float()
+    loss_fn = torch.nn.CrossEntropyLoss(weight=len(y) / (len(counts) * counts))
+    optimizer = torch.optim.AdamW(model.parameters(), lr=lr)
+    model.to(DEVICE).train()
+    # NNPACK, the default CPU convolution of some builds, is 10 times slower on EEGNet
+    with torch.backends.nnpack.flags(enabled=False):
+        for _ in range(n_epochs):
+            for batch in np.array_split(rng.permutation(len(y)), max(1, len(y) // batch_size)):
+                optimizer.zero_grad()
+                loss = loss_fn(model(X[batch].to(DEVICE)), y[batch].to(DEVICE))
+                loss.backward()
+                optimizer.step()
+    return model.eval()
+
+
+@torch.no_grad()
+def predict_classifier(model, X, batch_size=512):
+    X = torch.as_tensor(X, dtype=torch.float32)
+    with torch.backends.nnpack.flags(enabled=False):
+        logits = [model(X[i:i + batch_size].to(DEVICE)).cpu() for i in range(0, len(X), batch_size)]
+    return torch.cat(logits).argmax(1).numpy()
+
+
+@torch.no_grad()
+def labram_embed(X, sfreq, ch_names, window_seconds=10, batch_size=256):
+    """Frozen LaBraM features of each epoch of ``X`` ``(n, n_chans, n_times)``, in µV.
+
+    LaBraM expects 200 Hz, signals in units of 100 µV, and at most 16 patches
+    of 1 s per channel. Each epoch is cut into windows of ``window_seconds``
+    (whole seconds, at most the epoch), and the features of its windows are averaged.
+    """
+    from math import gcd
+
+    from braindecode.models import Labram
+    from scipy.signal import resample_poly
+
+    model = Labram.from_pretrained("braindecode/labram-pretrained").to(DEVICE).eval()
+    g = gcd(200, int(sfreq))
+    X = resample_poly(X, 200 // g, int(sfreq) // g, axis=-1) / 100
+    n, n_chans, n_times = X.shape
+    size = min(window_seconds, n_times // 200) * 200
+    n_windows = n_times // size
+    windows = X[..., :n_windows * size].reshape(n, n_chans, n_windows, size).transpose(0, 2, 1, 3)
+    windows = torch.as_tensor(windows.reshape(-1, n_chans, size), dtype=torch.float32)
+    features = [
+        model(windows[i:i + batch_size].to(DEVICE), ch_names=ch_names, return_features=True)["embedding"].cpu()
+        for i in range(0, len(windows), batch_size)
+    ]
+    return torch.cat(features).numpy().reshape(n, n_windows, -1).mean(1)
+
+
+@torch.no_grad()
+def reve_embed(X, sfreq, ch_names, batch_size=64):
+    """Frozen REVE-Base features of each epoch of ``X`` ``(n, n_chans, n_times)``.
+
+    REVE expects 200 Hz, and each channel z-scored then clipped at 15 standard
+    deviations, as in its pretraining. It places the electrodes from their
+    names, and takes the whole epoch at once. The features are the mean of
+    the output tokens, 512 numbers. Weights under the REVE Responsible Use License.
+    """
+    from math import gcd
+
+    from braindecode.models import REVE
+    from scipy.signal import resample_poly
+
+    g = gcd(200, int(sfreq))
+    X = resample_poly(X, 200 // g, int(sfreq) // g, axis=-1)
+    X = (X - X.mean(-1, keepdims=True)) / (X.std(-1, keepdims=True) + 1e-8)
+    X = torch.as_tensor(np.clip(X, -15, 15), dtype=torch.float32)
+    model = REVE.from_pretrained(
+        "brain-bzh/reve-base", n_outputs=2, n_times=X.shape[-1], sfreq=200,
+        chs_info=[{"ch_name": c} for c in ch_names], on_non_divisible="pad",
+    ).to(DEVICE).eval()
+    features = [
+        model(X[i:i + batch_size].to(DEVICE), return_features=True)["embedding"].cpu()
+        for i in range(0, len(X), batch_size)
+    ]
+    return torch.cat(features).numpy()
+
+
+@torch.no_grad()
+def mantis_embed(X, n_times=512, batch_size=256):
+    """Frozen MantisV2 features of each epoch of ``X`` ``(n, n_chans, n_times)``.
+
+    Mantis is univariate and takes series of 512 points: each channel is
+    resampled to ``n_times`` points and embedded on its own, and the features of
+    the channels are concatenated. As advised for zero-shot features, we read
+    the 3rd transformer layer, its class token and mean token together.
+    """
+    from mantis.architecture import MantisV2
+    from mantis.trainer import MantisTrainer
+    from scipy.signal import resample
+
+    network = MantisV2(device=DEVICE, return_transf_layer=2, output_token="combined")
+    network = network.from_pretrained("paris-noah/MantisV2")
+    model = MantisTrainer(device=DEVICE, network=network)
+    X = resample(X, n_times, axis=-1).astype(np.float32)
+    return model.transform(X, batch_size=batch_size)
 
 
 # --- Models -----------------------------------------------------------------

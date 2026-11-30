@@ -25,6 +25,7 @@ dependencies:
   - pandas
   - pyarrow                  # parquet data files
   - matplotlib
+  - scipy                    # spectrograms and resampling of the EEG
   - scikit-learn>=1.6
   - joblib                   # forecast cache of tsfm_utils
   - folium                   # map of the bike counters
@@ -46,3 +47,6 @@ dependencies:
       - tfc-t0[torch]>=0.6.0
       - "tabicl[forecast]"
       - mantis-tsfm      # classification part
+      - mne              # EEG data: sleep, BCI
+      - pooch            # EEG data: Siena Scalp
+      - "braindecode[hub]"  # EEGNet, LaBraM weights from the Hugging Face Hub
