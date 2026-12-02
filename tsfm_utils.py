@@ -5,7 +5,7 @@ Every model has the same interface::
     quantiles = model.predict(context, horizon)
 
 Models load their weights at their first forecast. ``use_cache`` stores the
-forecasts on disk, so that a second run of a notebook reuses them.
+forecasts and the fine-tunings on disk, so that a second run of a notebook reuses them.
 
 - ``context``: array ``(n_series, n_timesteps)``, NaN for a missing value.
   Models that forecast several variates jointly also take
@@ -20,7 +20,13 @@ known over the context and the horizon.
 """
 import hashlib
 import logging
+import os
+import time
 from pathlib import Path
+
+# No progress bar for each download of weights from the Hugging Face Hub (and transformers),
+# set before they are imported. Set HF_HUB_DISABLE_PROGRESS_BARS=0 to see them.
+os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
 
 import joblib
 import numpy as np
@@ -189,32 +195,48 @@ def load_sleep_data(n_subjects=1, subjects=None):
     return np.concatenate(X), np.concatenate(y), np.concatenate(subject)
 
 
-MI_RUNS = [4, 8, 12]  # the subject imagines opening and closing the left or the right fist
-MI_CLASSES = ["left fist", "right fist"]
+BNCI_URL = "http://bnci-horizon-2020.eu/database/data-sets/001-2014"
+MI_SFREQ = 250
+MI_CHANNELS = [
+    "Fz", "FC3", "FC1", "FCz", "FC2", "FC4", "C5", "C3", "C1", "Cz", "C2",
+    "C4", "C6", "CP3", "CP1", "CPz", "CP2", "CP4", "P1", "Pz", "P2", "POz",
+]
+EOG_CHANNELS = ["EOG1", "EOG2", "EOG3"]
+MI_CLASSES = ["left hand", "right hand"]  # feet and tongue are left out
 
 
-def load_motor_imagery(subjects=range(1, 11), tmax=4.0):
-    """Motor imagery trials of Physionet EEG Motor Movement/Imagery (EEGBCI), 64 channels at 160 Hz.
+def load_motor_imagery(subjects=range(1, 10), session="T", tmin=2.0, tmax=6.0, eog=False):
+    """Left and right hand trials of BCI Competition IV 2a (BNCI 2014-001), 22 channels at 250 Hz.
 
-    Returns ``X`` ``(n_trials, 64, n_times)`` in µV, from the cue to ``tmax`` s
-    after it, ``y`` the index of the class in ``MI_CLASSES``, ``subject``, and the
-    channel names in the 10-10 system.
+    Each session of each subject (about 43 MB) is downloaded to ``~/mne_data``,
+    in the folder used by MOABB. A trial starts with a fixation cross, the cue
+    appears at 2 s and the subject imagines the movement until 6 s. Returns ``X``
+    ``(n_trials, 22, n_times)`` in µV, from ``tmin`` to ``tmax`` s after the
+    start of the trial, ``y`` the index of the class in ``MI_CLASSES``,
+    ``subject``, and the channel names in the 10-10 system. With ``eog=True``,
+    the 3 EOG channels are appended to ``X`` and to the names.
     """
-    import mne
-    from mne.datasets import eegbci
+    import pooch
+    from scipy.io import loadmat
 
-    mne.set_log_level("WARNING")
+    folder = Path.home() / "mne_data" / "MNE-bnci-data" / "~bci" / "database" / "001-2014"
+    n_chans = len(MI_CHANNELS) + (len(EOG_CHANNELS) if eog else 0)
+    offsets = np.arange(int(tmin * MI_SFREQ), int(tmax * MI_SFREQ))
     X, y, subject = [], [], []
     for subj in subjects:
-        files = eegbci.load_data(subj, MI_RUNS, update_path=False)
-        raw = mne.concatenate_raws([mne.io.read_raw_edf(f, preload=True) for f in files])
-        eegbci.standardize(raw)  # "C3.." -> "C3"
-        events, _ = mne.events_from_annotations(raw, event_id={"T1": 0, "T2": 1})
-        epochs = mne.Epochs(raw, events, tmin=0, tmax=tmax - 1 / raw.info["sfreq"], baseline=None, preload=True)
-        X.append(epochs.get_data(units="uV"))
-        y.append(epochs.events[:, 2])
-        subject.append(np.full(len(epochs), subj))
-    return np.concatenate(X), np.concatenate(y), np.concatenate(subject), epochs.ch_names
+        name = f"A{subj:02d}{session}.mat"
+        path = pooch.retrieve(f"{BNCI_URL}/{name}", known_hash=None, fname=name, path=folder, progressbar=True)
+        # 9 runs: 3 runs of EOG calibration, without trials, then 6 runs of 48 trials
+        for run in loadmat(path, struct_as_record=False, squeeze_me=True)["data"]:
+            if np.size(run.trial) == 0:
+                continue
+            keep = run.y <= len(MI_CLASSES)  # classes 1 and 2: left and right hand
+            idx = run.trial[keep][:, None] - 1 + offsets  # trial onsets are 1-based
+            X.append(run.X[idx, :n_chans].transpose(0, 2, 1).astype(np.float32))
+            y.append(run.y[keep].astype(int) - 1)
+            subject.append(np.full(keep.sum(), subj))
+    ch_names = MI_CHANNELS + (EOG_CHANNELS if eog else [])
+    return np.concatenate(X), np.concatenate(y), np.concatenate(subject), ch_names
 
 
 SIENA_URL = "https://physionet.org/files/siena-scalp-eeg/1.0.0"
@@ -377,8 +399,9 @@ def train_classifier(model, X, y, n_epochs=10, batch_size=64, lr=1e-3, seed=0):
     rng = np.random.default_rng(seed)
     X, y = torch.as_tensor(X, dtype=torch.float32), torch.as_tensor(y)
     counts = torch.bincount(y).float()
-    loss_fn = torch.nn.CrossEntropyLoss(weight=len(y) / (len(counts) * counts))
-    optimizer = torch.optim.AdamW(model.parameters(), lr=lr)
+    loss_fn = torch.nn.CrossEntropyLoss(weight=(len(y) / (len(counts) * counts)).to(DEVICE))
+    params = model.parameter_groups(lr) if hasattr(model, "parameter_groups") else model.parameters()
+    optimizer = torch.optim.AdamW(params, lr=lr)
     model.to(DEVICE).train()
     # NNPACK, the default CPU convolution of some builds, is 10 times slower on EEGNet
     with torch.backends.nnpack.flags(enabled=False):
@@ -425,6 +448,34 @@ def labram_embed(X, sfreq, ch_names, window_seconds=10, batch_size=256):
         for i in range(0, len(windows), batch_size)
     ]
     return torch.cat(features).numpy().reshape(n, n_windows, -1).mean(1)
+
+
+@torch.no_grad()
+def cbramod_embed(X, sfreq, per_channel=False, batch_size=64):
+    """Frozen CBraMod features of each epoch of ``X`` ``(n, n_chans, n_times)``, in µV.
+
+    CBraMod expects 200 Hz and signals in units of 100 µV, as in its pretraining
+    on TUEG (30 s segments). It cuts each channel into patches of 1 s, and its
+    positional encoding is a convolution over the channels and the patches: it
+    takes no electrode names. The features are the mean of the output tokens
+    over the channels and the patches, 200 numbers. With ``per_channel=True``,
+    the mean over the patches only, 200 numbers per channel, concatenated.
+    """
+    from math import gcd
+
+    from braindecode.models import CBraMod
+    from scipy.signal import resample_poly
+
+    g = gcd(200, int(sfreq))
+    X = resample_poly(X, 200 // g, int(sfreq) // g, axis=-1) / 100
+    X = torch.as_tensor(X[..., :X.shape[-1] // 200 * 200], dtype=torch.float32)
+    model = CBraMod.from_pretrained("braindecode/cbramod-pretrained").to(DEVICE).eval()
+    features = [
+        model(X[i:i + batch_size].to(DEVICE), return_features=True)["features"].mean(2).cpu()
+        for i in range(0, len(X), batch_size)
+    ]
+    features = torch.cat(features).numpy()  # (n, n_chans, 200)
+    return features.reshape(len(X), -1) if per_channel else features.mean(1)
 
 
 @torch.no_grad()
@@ -476,13 +527,122 @@ def mantis_embed(X, n_times=512, batch_size=256):
     return model.transform(X, batch_size=batch_size)
 
 
+class FineTuned(torch.nn.Module):
+    """A pretrained encoder and a linear head, trained together on the task (fine-tuning).
+
+    ``name`` is "LaBraM", "CBraMod", "REVE" or "Mantis". The inputs are adapted
+    as for the linear probes (``labram_embed``, ``cbramod_embed``, ``reve_embed``,
+    ``mantis_embed``) by ``prepare``, in numpy, once, before training::
+
+        model = FineTuned("CBraMod", n_outputs=5, sfreq=100, ch_names=["Fpz", "Pz"])
+        model = train_classifier(model, model.prepare(X_train), y_train, lr=1e-4)
+        y_pred = predict_classifier(model, model.prepare(X_test))
+
+    The features are pooled as for the probes, except for CBraMod, whose channels are kept
+    apart (``cbramod_embed(..., per_channel=True)``), as in its paper.
+    ``train_classifier`` gives the head a learning rate 10 times larger than the encoder.
+    """
+
+    def __init__(self, name, n_outputs, sfreq, ch_names, n_times=None, seed=0):
+        super().__init__()
+        torch.manual_seed(seed)  # the initialisation of the head
+        from braindecode.models import CBraMod, Labram, REVE
+
+        self.name, self.sfreq, self.ch_names = name, sfreq, list(ch_names)
+        if name == "LaBraM":
+            self.encoder = Labram.from_pretrained("braindecode/labram-pretrained")
+            dim = 200
+        elif name == "CBraMod":
+            self.encoder = CBraMod.from_pretrained("braindecode/cbramod-pretrained")
+            dim = 200 * len(ch_names)
+        elif name == "REVE":
+            self.encoder = REVE.from_pretrained(
+                "brain-bzh/reve-base", n_outputs=n_outputs, n_times=self._n_times_200(n_times), sfreq=200,
+                chs_info=[{"ch_name": c} for c in ch_names], on_non_divisible="pad",
+            )
+            dim = 512
+        elif name == "Mantis":
+            from mantis.architecture import MantisV2
+
+            self.encoder = MantisV2(device=DEVICE, return_transf_layer=2, output_token="combined")
+            self.encoder = self.encoder.from_pretrained("paris-noah/MantisV2")
+            dim = 512 * len(ch_names)
+        else:
+            raise ValueError(f"unknown model {name!r}")
+        self.head = torch.nn.Linear(dim, n_outputs)
+
+    def _n_times_200(self, n_times):
+        return None if n_times is None else int(round(n_times * 200 / self.sfreq))
+
+    def prepare(self, X):
+        """Resample and scale ``X`` ``(n, n_chans, n_times)`` in µV, as in pretraining."""
+        from math import gcd
+
+        from scipy.signal import resample, resample_poly
+
+        if self.name == "Mantis":
+            return resample(X, 512, axis=-1).astype(np.float32)
+        g = gcd(200, int(self.sfreq))
+        X = resample_poly(X, 200 // g, int(self.sfreq) // g, axis=-1)
+        if self.name == "REVE":
+            X = (X - X.mean(-1, keepdims=True)) / (X.std(-1, keepdims=True) + 1e-8)
+            return np.clip(X, -15, 15).astype(np.float32)
+        return (X[..., :X.shape[-1] // 200 * 200] / 100).astype(np.float32)
+
+    def features(self, x):
+        if self.name == "LaBraM":
+            # at most 16 patches of 1 s: windows of 10 s at most, their features averaged
+            n, n_chans, n_times = x.shape
+            size = min(10, n_times // 200) * 200
+            n_windows = n_times // size
+            w = x[..., :n_windows * size].reshape(n, n_chans, n_windows, size).transpose(1, 2)
+            w = w.reshape(n * n_windows, n_chans, size)
+            out = self.encoder(w, ch_names=self.ch_names, return_features=True)["embedding"]
+            return out.reshape(n, n_windows, -1).mean(1)
+        if self.name == "CBraMod":
+            # mean over the patches only: the features of each channel are kept apart
+            return self.encoder(x, return_features=True)["features"].mean(2).flatten(1)
+        if self.name == "REVE":
+            return self.encoder(x, return_features=True)["embedding"]
+        # Mantis: each channel on its own, the features of the channels concatenated
+        n, n_chans, n_times = x.shape
+        return self.encoder(x.reshape(n * n_chans, 1, n_times)).reshape(n, -1)
+
+    def forward(self, x):
+        return self.head(self.features(x))
+
+    def parameter_groups(self, lr):
+        return [{"params": self.encoder.parameters(), "lr": lr}, {"params": self.head.parameters(), "lr": 10 * lr}]
+
+
+def fine_tune(name, X_train, y_train, X_test, sfreq, ch_names, n_outputs, n_epochs=3, lr=1e-4):
+    """Fine-tune ``FineTuned(name)`` on the train set, and predict the test set.
+
+    Returns the predicted classes of ``X_test`` and the seconds that the training and the
+    prediction took. Goes through the cache of ``use_cache``: a second run reads the
+    predictions from disk, and reports the time of the first run.
+    """
+    return _memory.cache(_fine_tune)(name, X_train, y_train, X_test, sfreq, list(ch_names), n_outputs, n_epochs, lr)
+
+
+def _fine_tune(name, X_train, y_train, X_test, sfreq, ch_names, n_outputs, n_epochs, lr):
+    start = time.perf_counter()
+    model = FineTuned(name, n_outputs=n_outputs, sfreq=sfreq, ch_names=ch_names, n_times=X_train.shape[-1])
+    model = train_classifier(model, model.prepare(X_train), y_train, n_epochs=n_epochs, lr=lr)
+    y_pred = predict_classifier(model, model.prepare(X_test), batch_size=64)
+    del model
+    if DEVICE == "cuda":
+        torch.cuda.empty_cache()
+    return y_pred, time.perf_counter() - start
+
+
 # --- Models -----------------------------------------------------------------
 
 _memory = joblib.Memory(None, verbose=0)
 
 
 def use_cache(location=".cache"):
-    """Store the forecasts on disk, so that the next run reuses them.
+    """Store the forecasts and the fine-tunings on disk, so that the next run reuses them.
 
     Editing this file clears the cache. Delete the folder to recompute them, or pass
     ``location=None`` to turn the cache off.
@@ -495,6 +655,7 @@ def use_cache(location=".cache"):
 def _clear_cache(file_hash):
     # Only runs for a new hash
     _memory.cache(_forecast).clear(warn=False)
+    _memory.cache(_fine_tune).clear(warn=False)
 
 
 def _forecast(name, settings, model, context, horizon, kwargs):
