@@ -1,0 +1,114 @@
+% !TEX root = ../tsfm_tutorial.tex
+\sectionframe{Challenges in EEG}{one signal, many tasks, and what makes them hard}
+
+% One card of the task grid: #1 kind of task, #2 task, #3 snippet, #4 input, #5 output
+\newcommand{\eegtaskcard}[5]{%
+  \begin{tcolorbox}[tm card=tmprimary, width=.238\textwidth, top=1mm, bottom=1.5mm, left=1.2mm, right=1.2mm,
+      nobeforeafter, box align=top, before upper=\centering, equal height group=eegtasks, title={\centering #2}]
+    {\scriptsize\bfseries\color{tmaccent}\MakeUppercase{#1}}\par\vskip1.5mm
+    \includegraphics[width=\linewidth, height=1.5cm, keepaspectratio]{eeg1_challenges/#3}\par\vskip1.5mm
+    {\footnotesize #4\par\hla{$\downarrow$}\par #5}
+  \end{tcolorbox}}
+
+\begin{frame}{One signal, many tasks}
+  \centering
+  \eegtaskcard{Classification}{Sleep staging}{snippet_sleep}{30\,s, 2 channels}{W, N1, N2, N3, REM}\hfill
+  \eegtaskcard{Regression}{Brain age}{snippet_age}{a whole night}{age in years}\hfill
+  \eegtaskcard{Anomaly detection}{Seizures}{snippet_seizure}{hours, 29 channels}{when is the seizure?}\hfill
+  \eegtaskcard{Decoding}{Motor imagery}{snippet_mi}{4\,s, 22 channels}{left or right hand}\par
+  \vskip2mm
+  \raggedright\muted{Also: abnormal EEG screening, apnoea, emotion, mental workload, P300 spellers\dots}
+  \takeaway{No single task, unlike forecasting: one pretrained model has to serve them all.}
+\end{frame}
+
+\begin{frame}{Sleep staging}
+  \begin{center}
+    \includegraphics[height=.66\textheight]{eeg1_challenges/sleep_staging}
+  \end{center}
+  \vskip-2mm
+  \begin{itemize}
+    \item Sleep-EDF: 2 channels at 100\,Hz, every 30\,s scored by an expert.
+    \item N1 looks like wake and REM: score with \hl{balanced accuracy}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Motor imagery}
+  \begin{center}
+    \includegraphics[width=\textwidth, height=.6\textheight, keepaspectratio]{eeg1_challenges/motor_imagery}
+  \end{center}
+  \vskip-2mm
+  \begin{itemize}
+    \item BCI IV 2a: 9 subjects, 22 electrodes, 4\,s after the cue.
+    \item Imagining a hand lowers mu power on the \hl{opposite} side.
+    \item Over 9 subjects, the asymmetry lasts the 4\,s of imagery.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Seizure detection}
+  \begin{center}
+    \includegraphics[width=.74\textwidth]{eeg1_challenges/seizure}
+  \end{center}
+  \vskip-2mm
+  \begin{itemize}
+    \item Siena: 14 patients, 66\,h, 22 seizures, \alert{0.6\%} of the time.
+    \item Rare and patient-specific: score windows as \hl{anomalies}, no labels.
+    \item Artefacts look as unusual as the seizure.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Age regression}
+  \begin{center}
+    \includegraphics[width=.8\textwidth]{eeg1_challenges/age}
+  \end{center}
+  \vskip-2mm
+  \begin{itemize}
+    \item Sleep-EDF: 76 subjects, 25 to 101 years, about 1100 epochs each.
+    \item 76 labels only: predict each epoch, average over the night.
+    \item Older nights: less deep sleep, weaker spindles.
+  \end{itemize}
+  \takeaway{The signal of this task is a nuisance for every other one.}
+\end{frame}
+
+% \begin{frame}{Artefacts}
+%   \begin{columns}[c]
+%     \column{.64\textwidth}
+%     \includegraphics[width=\linewidth]{eeg1_challenges/raw_artifacts}
+%     \column{.32\textwidth}
+%     \begin{itemize}
+%       \item Brain rhythms: tens of µV.
+%       \item Muscles, eyes, mains (50\,Hz): often larger.
+%       \item Clipped at $\pm$100\,µV, many times in 6\,s.
+%     \end{itemize}
+%     \muted{BCI IV 2a, subject 1, eye movement run.}
+%   \end{columns}
+%   \takeaway{A model of the signal is first a model of the artefacts.}
+% \end{frame}
+
+\begin{frame}{Heterogeneous datasets}
+  \begin{center}
+    \includegraphics[width=.66\textwidth]{eeg1_challenges/montages}
+  \end{center}
+  \vskip-2mm
+  \begin{itemize}
+    \item Same µV in the files; MNE reads volts: a factor $10^6$ to the model.
+    \item Each model its own input: LaBraM in 100\,µV, REVE z-scored, both at 200\,Hz.
+    \item Reference and filters change the signal too.
+  \end{itemize}
+  \takeaway{Every input requirement of a pretrained model is a conversion to get right.}
+\end{frame}
+
+\begin{frame}{Few labels, variable subjects}
+  \begin{columns}[c]
+    \column{.52\textwidth}
+    \includegraphics[width=\linewidth]{eeg1_challenges/subject_spectra}
+    \column{.44\textwidth}
+    \begin{itemize}
+      \item Labels need experts: a night is 1100 epochs scored by hand.
+      \item Small datasets: 9 subjects, 14 patients, 76 nights.
+      \item Power varies several fold across subjects; age shifts them all.
+      \item EEGNet trained on young: \hl{0.74} on young, \alert{0.44} on old.
+    \end{itemize}
+  \end{columns}
+  \muted{Sleep-EDF, N2, 10 young and 12 old subjects.}
+  \takeaway{The promise of foundation models: pretrain without labels, adapt with few.}
+\end{frame}

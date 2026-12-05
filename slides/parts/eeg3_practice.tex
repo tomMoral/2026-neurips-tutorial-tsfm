@@ -1,0 +1,163 @@
+% !TEX root = ../tsfm_tutorial.tex
+% EEG part 3: EEG foundation models in practice. Frozen encoders + linear probes on four tasks,
+% then four open questions: spatial attention, depth, labels, generic TSFM.
+% Figures: python slides/fig/eeg3_practice/make_figures.py (from the repo root, CSVs of
+% fig/eeg_probing and fig/eeg_multichannel). Notebook: 03-eeg-application.ipynb.
+
+% Small grey pointer to the notebook section that reproduces a result
+\providecommand{\nbref}[1]{{\tiny\color{tmmuted}\hfill notebook 03, #1}}
+
+\sectionframe{EEG foundation models in practice}{One frozen encoder, a linear probe, four tasks, and four open questions}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Protocol: frozen encoder, linear probe}
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\scriptsize, align=center},
+      tok/.style={draw=tmprimary!60, fill=tmprimary!12, minimum width=3mm, minimum height=3mm, inner sep=0pt},
+      flow/.style={->, tmaccent, line width=.8pt},
+      task/.style={draw=tmrule, fill=tmcard, rounded corners=1.5pt, minimum width=2.7cm, minimum height=5mm,
+                   font=\scriptsize}]
+    % EEG
+    \foreach \c/\n in {0/Fz, 1/C3, 2/Cz, 3/C4} {
+      \node[text=tmmuted, anchor=east] at (-.1,-\c*.4) {\n};
+      \draw[tmprimary, line width=.5pt] plot[domain=0:1.8, samples=60]
+        (\x, {-\c*.4 + .11*sin(\x*520+\c*50) + .05*sin(\x*1400+\c*20)});
+    }
+    \node[text=tmmuted] at (.9,.45) {EEG window};
+    \draw[flow] (2.0,-.6) -- (2.5,-.6);
+    % frozen encoder
+    \node[draw=tmprimary, fill=tmprimary!10, rounded corners=2pt, minimum width=2.1cm, minimum height=1.5cm,
+          font=\footnotesize] (fm) at (3.6,-.6) {pretrained FM\\[1mm]{\scriptsize\color{tmaccent}\bfseries frozen}};
+    \node[text=tmmuted] at (3.6,.45) {LaBraM, CBraMod,\\REVE};
+    \draw[flow] (4.75,-.6) -- (5.25,-.6);
+    % per-electrode tokens
+    \foreach \c in {0,...,3} \node[tok] at (5.55,-\c*.4) {};
+    \node[text=tmmuted] at (5.55,.45) {one token\\per electrode};
+    \node[text=tmmuted, font=\tiny] at (5.55,-1.55) {mean over time};
+    \draw[flow] (5.85,-.6) -- (6.35,-.6);
+    % linear probe
+    \node[draw=tmaccent, fill=tmaccent!10, rounded corners=2pt, minimum width=1.6cm, minimum height=1.5cm,
+          font=\footnotesize] (lp) at (7.2,-.6) {linear\\probe};
+    \node[text=tmmuted] at (7.2,.45) {only part\\trained};
+    % tasks
+    \foreach \y/\t in {.15/sleep staging, -.35/motor imagery, -.85/seizure detection, -1.35/age regression} {
+      \node[task] (t) at (9.6,\y) {\t};
+      \draw[->, tmrule, line width=.5pt] (lp.east) -- (t.west);
+    }
+  \end{tikzpicture}
+  \vskip4mm
+  \begin{itemize}\small
+    \item Three \hl{EEG FMs}: LaBraM, CBraMod, REVE.
+    \item Against each task's \hl{specialist}: EEGNet, Riemann, band power. Always across subjects.
+  \end{itemize}
+  \takeaway{The test of a foundation model: one set of weights, many read-outs.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Foundation models vs.\ specialists}
+  \centering
+  \includegraphics[width=.95\textwidth]{eeg3_practice/tasks}\\[-1mm]
+  {\tiny\color{tmmuted} Mean $\pm$ std over folds (sleep, age), test subjects (BCI) or recordings (Siena).
+  Dashed: best task-specific baseline.}\nbref{\S2, \S5, \S6, \S10}
+  \begin{itemize}\small
+    \item Sleep and age: the best FM is level with the specialist.
+    \item Seizures: band power ahead. Motor imagery: EEGNet ahead by 13 points.
+  \end{itemize}
+  \takeaway{Competitive at best, never clearly better: the gain is one encoder for four tasks.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Data alignment}
+  \centering
+  \includegraphics[height=.47\textheight]{eeg3_practice/alignment}\\[-1mm]
+  {\tiny\color{tmmuted} Both unsupervised, no test label. Euclidean alignment (He \& Wu, 2019);
+  CMMN (Gnassounou et al., 2023), mean over 10 splits.}\nbref{\S4, \S5}
+  \begin{itemize}\small
+    \item No FM paper aligns the data: LaBraM, CBraMod gain \hla{+4 to +6 points}, as much as the classic models.
+    \item REVE: +1 on both, its per-window z-score already absorbs part of the shift.
+  \end{itemize}
+  \takeaway{A foundation model does not replace knowing the shift of your problem.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Attention across electrodes}
+  \centering
+  \includegraphics[width=.82\textwidth]{eeg3_practice/spatial_attention}\\[-1mm]
+  {\tiny\color{tmmuted} Left vs right hand. Same frozen weights, same read-out (one slot per electrode);
+  no Euclidean alignment, as it mixes channels.}\nbref{\S7}
+  \begin{itemize}\small
+    \item Spatial attention: \hla{+4 to +10 points} for REVE, $-1$ to $+6$ for LaBraM.
+    \item \muted{Caveat: on PhysioNet, frontal electrodes alone decode the hand (eye movements?).}
+  \end{itemize}
+  \takeaway{Spatial context should set EEG FMs apart; so far only REVE uses it.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Which layer to probe}
+  \centering
+  \includegraphics[width=.95\textwidth]{eeg3_practice/depth}\\[-1mm]
+  {\tiny\color{tmmuted} Block and regularisation chosen by cross-validation on the training subjects only
+  (nested), scored once on the test subjects.}\nbref{\S8}
+  \begin{itemize}\small
+    \item CBraMod: early blocks win, \hla{+3 to +5 points} over the last one; LaBraM +1 to +3.
+    \item REVE: the last block is fine \muted{($+0.1$).} No block reaches a trained EEGNet on BCI.
+  \end{itemize}
+  \takeaway{The probed block is a hyperparameter: choose it on validation subjects.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Label efficiency}
+  \centering
+  \includegraphics[width=.95\textwidth]{eeg3_practice/label_efficiency}\\[-1mm]
+  {\tiny\color{tmmuted} Mean over draws of the training subjects (and over the 9 left-out subjects for BCI).}\nbref{\S9}
+  \begin{itemize}\small
+    \item Sleep: FM probes ahead of EEGNet by \hla{6 to 8 points} with 1--2 subjects; gap gone by 8.
+    \item Motor imagery: no low-label advantage; Riemann best with 1 subject, then EEGNet.
+  \end{itemize}
+  \takeaway{The few-label regime is where frozen FMs pay off, and only on some tasks.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Few subjects: align before changing the model}
+  \centering
+  \includegraphics[width=.9\textwidth]{eeg3_practice/align_efficiency}\\[-1mm]
+  {\tiny\color{tmmuted} BCI IV 2a, left vs right; each subject left out in turn, 1 to 8 training subjects
+  drawn from the others (3 draws). Euclidean alignment per subject and session, no label.}
+  \begin{itemize}\small
+    \item EA lifts the FM probes and CSP by \hla{+3 to +6 points} at every budget; EEGNet barely moves.
+    \item With 1 labelled subject, CSP + EA ties EEGNet, with a few hundred parameters.
+  \end{itemize}
+  \takeaway{When labels are scarce, knowing the shift helps as much as a foundation model.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Generic TSFMs on EEG}
+  \begin{columns}[c]
+    \column{.6\textwidth}
+    \centering
+    \includegraphics[height=.6\textheight]{eeg3_practice/mantis_vs_eeg_fm}
+    \column{.38\textwidth}
+    \begin{itemize}\small
+      \item Mantis: \hla{no EEG} in pretraining (synthetic data), each channel embedded alone.
+      \item Ahead of the best EEG FM on average, on every task.
+      \item Within the spread on BCI and seizures: \hl{tied} there.
+    \end{itemize}
+  \end{columns}
+  {\tiny\color{tmmuted} Paired difference with the best EEG FM of each task, mean $\pm$ std over folds,
+  subjects or recordings.}\nbref{\S3, \S7}
+  \takeaway{EEG-specific pretraining does not yet beat a generic time series encoder.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Take-home messages}
+  \begin{enumerate}
+    \item \hl{Per-electrode tokens}, preprocessed exactly as in pretraining \muted{(sampling rate, units, reference).}
+    \item \hl{Choose the layer} on validation subjects, not the last one by default.
+    \item Always compare to a \hl{simple baseline} \muted{(EEGNet, Riemann, band power)} and to a \hl{generic TSFM}.
+  \end{enumerate}
+  \vskip4mm
+  \begin{exampleblock}{Read with care}
+    \footnotesize 9 subjects for BCI IV 2a; large spreads on Siena.
+  \end{exampleblock}
+  \takeaway{A frozen FM is a strong default feature extractor, not yet a replacement for the specialist.}
+\end{frame}

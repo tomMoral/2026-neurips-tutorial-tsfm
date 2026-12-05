@@ -1,6 +1,7 @@
 \documentclass[aspectratio=169]{beamer}
 \usetheme{tm}
 \usepackage{qrcode}
+\usepackage{array}
 \graphicspath{{img/}{fig/}}
 
 % Small ochre tag for the models made in Paris
@@ -21,7 +22,16 @@
 \end{frame}
 
 \input{parts/opening}
-\input{parts/time_series}
-\input{parts/tasks}
+% \input{parts/time_series}
+% \input{parts/tasks}
+% EEG: three parts
+\input{parts/eeg1_challenges}
+\input{parts/eeg2_literature}
+\input{parts/eeg3_practice}
+% Previous EEG parts, kept for reference:
+% \input{parts/eeg_challenges.tex}
+% \input{parts/eeg_fm_design.tex}
+% \input{parts/eeg_multichannel.tex}
+% \input{parts/eeg_embeddings.tex}
 
 \end{document}
