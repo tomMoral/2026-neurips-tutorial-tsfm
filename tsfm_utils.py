@@ -687,12 +687,14 @@ _memory = joblib.Memory(None, verbose=0)
 def use_cache(location=".cache"):
     """Store the forecasts and the fine-tunings on disk, so that the next run reuses them.
 
-    Editing this file clears the cache. Delete the folder to recompute them, or pass
-    ``location=None`` to turn the cache off.
+    Editing the model code of this file clears the cache, editing the plots or the data loaders does not.
+    Delete the folder to recompute them, or pass ``location=None`` to turn the cache off.
     """
     global _memory
     _memory = joblib.Memory(location, verbose=0)
-    _memory.cache(_clear_cache)(hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
+    source = Path(__file__).read_text()
+    models = source[source.index("# --- EEG models"):]  # the code a cached forecast or fine-tuning depends on
+    _memory.cache(_clear_cache)(hashlib.sha256(models.encode()).hexdigest())
 
 
 def _clear_cache(file_hash):
