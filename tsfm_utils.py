@@ -337,7 +337,7 @@ COLORS = {
 
 
 def set_style():
-    """Draw figures in the style of the slides: cream background, sans-serif, no top or right spine."""
+    """Draw figures in the style of the slides: cream background, sans-serif, no top or right spine, as SVG."""
     plt.rcParams.update({
         "figure.facecolor": PAPER, "axes.facecolor": PAPER, "savefig.facecolor": PAPER, "figure.dpi": 110,
         "font.family": "sans-serif", "font.size": 12, "axes.titlesize": 13, "axes.titlelocation": "left",
@@ -346,6 +346,11 @@ def set_style():
         "legend.frameon": False, "legend.labelcolor": INK,
         "axes.prop_cycle": plt.cycler(color=list(COLORS.values())[1:]),
     })
+    try:  # vector figures in the notebook, sharp on the slides and in the HTML export
+        from matplotlib_inline.backend_inline import set_matplotlib_formats
+        set_matplotlib_formats("svg")
+    except ImportError:
+        pass
 
 
 def model_color(label):
