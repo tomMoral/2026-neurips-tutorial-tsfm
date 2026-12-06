@@ -704,10 +704,12 @@ def _clear_cache(file_hash):
 
 
 def _forecast(name, settings, model, context, horizon, kwargs):
+    # The compute time is cached with the forecast, so that a replayed run reports the real cost
+    start = time.perf_counter()
     if not model.loaded:
         model.load()
         model.loaded = True
-    return model.forecast(context, horizon, **kwargs)
+    return model.forecast(context, horizon, **kwargs), time.perf_counter() - start
 
 
 def predict_in_chunks(model, context, horizon, size=8, **kwargs):
@@ -727,7 +729,8 @@ class Forecaster:
     and goes through the cache of ``use_cache``.
 
     Each model defines ``load``, which loads its weights, and ``forecast``, the
-    native call of its library.
+    native call of its library. After a forecast, ``seconds`` holds the time it took to compute,
+    also when it comes from the cache.
     """
 
     name = ""
@@ -737,8 +740,9 @@ class Forecaster:
         pass
 
     def predict(self, context, horizon, **kwargs):
-        settings = {k: v for k, v in vars(self).items() if k != "loaded" and isinstance(v, (int, float, str))}
-        return _memory.cache(_forecast, ignore=["model"])(self.name, settings, self, context, horizon, kwargs)
+        settings = {k: v for k, v in vars(self).items() if k not in ("loaded", "seconds") and isinstance(v, (int, float, str))}
+        quantiles, self.seconds = _memory.cache(_forecast, ignore=["model"])(self.name, settings, self, context, horizon, kwargs)
+        return quantiles
 
 
 class SeasonalNaive(Forecaster):
