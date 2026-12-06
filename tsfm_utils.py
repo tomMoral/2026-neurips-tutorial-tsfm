@@ -31,6 +31,7 @@ os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
 import joblib
 import numpy as np
 import pandas as pd
+import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import torch
 
@@ -325,16 +326,53 @@ def score(y_true, quantiles, context, season=WEEK):
 
 # --- Plots ------------------------------------------------------------------
 
+# The colours of the slides
+PRIMARY, ACCENT, MUTED, RULE, PAPER, INK = "#1f6f50", "#a8680f", "#716b5e", "#c4b89a", "#f5f0e4", "#24221d"
+# One colour per model, the same in every figure
+COLORS = {
+    "Seasonal naive": MUTED, "Chronos": "#8fb3a3", "Chronos-Bolt": "#5b8a72", "Chronos-2": PRIMARY,
+    "Chronos-3": "#0f4a35", "TimesFM 3": "#4f7f99", "TiRex-2": "#7a5c99", "Timestral": "#d19a4a",
+    "t0": ACCENT, "TabICL": "#b5525a",
+}
+
+
+def set_style():
+    """Draw figures in the style of the slides: cream background, sans-serif, no top or right spine."""
+    plt.rcParams.update({
+        "figure.facecolor": PAPER, "axes.facecolor": PAPER, "savefig.facecolor": PAPER, "figure.dpi": 110,
+        "font.family": "sans-serif", "font.size": 12, "axes.titlesize": 13, "axes.titlelocation": "left",
+        "axes.titlecolor": INK, "axes.labelcolor": MUTED, "axes.edgecolor": RULE,
+        "axes.spines.top": False, "axes.spines.right": False, "xtick.color": MUTED, "ytick.color": MUTED,
+        "legend.frameon": False, "legend.labelcolor": INK,
+        "axes.prop_cycle": plt.cycler(color=list(COLORS.values())[1:]),
+    })
+
+
+def model_color(label):
+    """Colour of the model a label starts with: "t0 + calendar" is drawn in the colour of t0."""
+    return next((c for name, c in sorted(COLORS.items(), key=lambda x: -len(x[0])) if label.startswith(name)), ACCENT)
+
+
+def table(df, digits=3, best=("MASE", "WQL")):
+    """Format a table of scores, the lowest error of each column in bold (every column if none is named in `best`)."""
+    columns = [c for c in df.columns if c in best] or list(df.columns)
+    return df.style.format(f"{{:.{digits}f}}").highlight_min(subset=columns, props=f"font-weight: bold; color: {PRIMARY}")
+
+
 def plot_forecast(index, context, future, quantiles, ax=None, label="forecast", n_context=WEEK):
-    """Plot the end of the context, the truth and the 10-90% forecast band."""
+    """Plot the end of the context, the truth, and the median forecast with its 10-90% band."""
     if ax is None:
         _, ax = plt.subplots(figsize=(12, 3))
     horizon = len(future)
     past, ahead = index[-horizon - n_context:-horizon], index[-horizon:]
-    ax.plot(past, context[-n_context:], color="k", lw=1)
-    ax.plot(ahead, future, color="k", lw=1, ls=":", label="truth")
-    line, = ax.plot(ahead, quantiles[:, MEDIAN], label=label)
-    ax.fill_between(ahead, quantiles[:, 0], quantiles[:, -1], color=line.get_color(), alpha=0.25)
+    color = model_color(label)
+    ax.plot(past, context[-n_context:], color=PRIMARY, lw=1.2)
+    ax.plot(ahead, future, color=INK, lw=1, ls=":", label="truth")
+    ax.plot(ahead, quantiles[:, MEDIAN], color=color, lw=1.8, label=label)
+    ax.fill_between(ahead, quantiles[:, 0], quantiles[:, -1], color=color, alpha=0.25, lw=0)
+    ax.axvline(ahead[0], color=RULE, lw=1)
+    locator = mdates.AutoDateLocator()
+    ax.xaxis.set(major_locator=locator, major_formatter=mdates.ConciseDateFormatter(locator))
     ax.legend(loc="upper left")
     return ax
 
