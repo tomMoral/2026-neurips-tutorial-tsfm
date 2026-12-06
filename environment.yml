@@ -40,7 +40,7 @@ dependencies:
 
   - pip:
       # foundation models
-      - chronos-forecasting
+      - chronos-forecasting>=3.0
       - timesfm[torch]
       - tirex-2
       - timestral @ git+https://github.com/mistralai/timestral.git

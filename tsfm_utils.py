@@ -781,6 +781,24 @@ class Chronos2(Forecaster):
         return torch.stack(quantiles).squeeze(1).numpy()
 
 
+class Chronos3(Chronos2):
+    """Chronos-3 (Amazon, 2026): encoder-only over patches of 16 steps, context up to 32768.
+
+    Same inputs as Chronos-2. Its library learns across the series of a batch by default:
+    the wrapper turns it off, since a batch of forecast origins would leak the future.
+    """
+
+    name = "Chronos-3"
+
+    def __init__(self, checkpoint="amazon/chronos-3-small"):
+        self.checkpoint = checkpoint
+
+    def load(self):
+        from chronos import Chronos3Pipeline
+
+        self.pipeline = Chronos3Pipeline.from_pretrained(self.checkpoint, device_map=DEVICE)
+
+
 class TimesFM3(Forecaster):
     """TimesFM 3 (Google, 2026): decoder-only over patches of 32 steps.
 

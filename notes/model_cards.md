@@ -65,6 +65,18 @@ Points to keep in mind for the notebook:
 - **Benchmarks reported**: fev-bench (100 tasks), GIFT-Eval (97 tasks), Chronos Benchmark II (27 tasks). Author-reported: on fev-bench, 90.7% win rate and 47.3% skill score versus 80.8% and 42.6% for TiRex. State of the art among public models on all three. About 300 series per second on one A10G GPU.
 - **Paper / links**: arXiv 2510.15821 ("Chronos-2: From Univariate to Universal Forecasting"). https://huggingface.co/amazon/chronos-2 . https://github.com/amazon-science/chronos-forecasting
 
+## Chronos-3
+
+- **Organisation, release, license, size**: Amazon. `chronos-forecasting` v3.0.0, 4 December 2026 (checkpoints on HF from 27-30 November). Apache 2.0. Five sizes: tiny 25M, mini 46M, small 156M, base 473M, large 1.5B (HF card). Release notes and paper "coming soon".
+- **Architecture type**: Encoder-only transformer. Each layer combines self-attention along time and group attention across related series and covariates (HF card). Univariate, multivariate and covariate-informed. Optional text steering: an LLM translates a description of future events into statements, Qwen3-Embedding-0.6B embeds them, and a projection makes each embedding a token in front of the series tokens.
+- **Tokenization / patching**: Patches of 16 in and 16 out, up to 64 output patches (config: `input_patch_size=16`, `output_patch_size=16`, `max_output_patches=64`).
+- **Context**: 32768 steps (config `context_length`).
+- **Horizon**: Direct, up to 64 × 16 = 1024 steps in one pass (config) [check beyond].
+- **Output**: 103 quantile levels from 0.001 to 0.999, non-crossing by construction (median plus or minus cumulative non-negative increments). An aggregation head forecasts the sum, max and min over the horizon (`aggregation=` in `predict_df`).
+- **API**: `pip install "chronos-forecasting>=3.0"`, `from chronos import Chronos3Pipeline`, `Chronos3Pipeline.from_pretrained("amazon/chronos-3-base", device_map=DEVICE)`, `predict_df(context_df, future_df=..., prediction_length=h, quantile_levels=...)`. Fine-tuning not yet available.
+- **Training**: Real and synthetic data. HF tags list chronos_datasets, GiftEvalPretrain, Datadog BOOM, FreshRetailNet-50K, quito-corpus. Training cutoff 2025-01-15. Every fev-bench and TIME series removed (train and test portions), matched by values. GIFT-Eval train portions of a few datasets included, no test portions.
+- **Reported results** (HF card, author-run, skill vs seasonal naive): fev-bench SQL 53.5 (large) to 49.9 (tiny), Chronos-2 47.3. GIFT-Eval WQL 56.9 to 53.8. TIME WQL 48.5 to 46.3.
+
 ## TimesFM 2.5
 
 - **Organisation, release, license, size**: Google Research. Released 15 Sep 2025. Apache-2.0 for code and weights. `google/timesfm-2.5-200m-pytorch` has 200M parameters, plus an optional 30M continuous quantile head (README).
