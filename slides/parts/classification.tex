@@ -1,0 +1,1059 @@
+% !TeX root = ../classification_tutorial.tex
+
+\begingroup
+\graphicspath{{./fig/classification/}{./slides/fig/classification/}{./img/}{./slides/img/}{./fig/}{./slides/fig/}}
+\renewcommand{\takeaway}[1]{\par\vskip3mm{\centering\bfseries{\color{tmaccent}$\blacktriangleright$}\hspace{.6em}#1\par}}
+\definecolor{tmvarxblue}{HTML}{286C96}
+\newcommand{\clscheck}{\textcolor[cmyk]{.91,0,.88,.12}{$\pmb{\checkmark}$}~}
+\newcommand{\clscross}{\textcolor[cmyk]{0,.89,.94,.28}{$\pmb{\times}$}~}
+\ifdefined\XeTeXversion
+  % The shared theme loads legacy T1 encoding after its Unicode fonts.
+  \renewcommand{\encodingdefault}{TU}
+  \fontencoding{TU}\selectfont
+\fi
+\section{Classification}
+
+\tikzset{
+  clsbox/.style={draw=tmrule, fill=tmcard, rounded corners=2pt,
+    align=center, minimum height=10mm, inner sep=2mm, font=\small},
+  clsarrow/.style={->, thick, tmmuted}
+}
+
+\newcommand{\clstokenizerdiagram}[1]{%
+  \begin{tikzpicture}[
+    signal/.style={text=tmmuted},
+    diff/.style={text=tmmuted},
+    stats/.style={text=tmmuted},
+    signalarrow/.style={clsarrow},
+    diffarrow/.style={clsarrow},
+    statsarrow/.style={clsarrow},
+    #1/.append style={draw=tmprimary, text=tmprimary, fill=tmprimary!8!tmpaper,
+      line width=.9pt, font=\small\bfseries},
+    #1arrow/.style={->, thick, tmprimary}]
+    \node[clsbox] (raw) {raw channel $x$\\length $T=128$};
+    \node[clsbox, signal, right=11mm of raw, yshift=15mm, text width=57mm] (signal)
+      {normalize $x$ $\rightarrow$ conv $\rightarrow$ norm $\rightarrow$ pool};
+    \node[clsbox, diff, right=11mm of raw, text width=57mm] (diff)
+      {difference $\rightarrow$ normalize $\rightarrow$ conv $\rightarrow$ norm $\rightarrow$ pool};
+    \node[clsbox, stats, right=11mm of raw, yshift=-15mm, text width=57mm] (stats)
+      {raw patch means / stds $\rightarrow$ scalar encoders};
+    \node[clsbox, right=8mm of diff] (out) {join\\+ project};
+    \foreach \n in {signal,diff,stats} {
+      \draw[\n arrow] (raw.east) -- (\n.west);
+      \draw[\n arrow] (\n.east) -- (out.west);
+    }
+  \end{tikzpicture}%
+}
+
+\begin{frame}{Roadmap}
+
+  \vspace{.8cm}
+    \noindent\hspace*{1cm}%
+    \begin{tikzpicture}[
+      roadmapstep/.style={circle,draw=tmprimary,fill=tmprimary, text=white,
+        line width=.7pt,minimum size=8mm,inner sep=0pt,font=\small\bfseries},
+      topic/.style={anchor=west,text=tmink,font=\large}
+    ]
+      \draw[tmrule,line width=1pt] (0,1.35) -- (0,-2.1);
+      \node[roadmapstep] at (0,1.35) {1};
+      \node[topic] at (.55,1.35) {Brief overview of classification TSFMs};
+      \node[roadmapstep] at (0,.2) {2};
+      \node[topic] at (.55,.2) {Embedding-based classification with Mantis};
+      \node[roadmapstep] at (0,-.95) {3};
+      \node[topic] at (.55,-.95) {In-context learning with TimeEE};
+      \node[roadmapstep] at (0,-2.1) {4};
+      \node[topic] at (.55,-2.1) {Open challenges};
+    \end{tikzpicture}
+\end{frame}
+
+\IfFontExistsTF{Impact}
+  {\newfontfamily\clsmemefont{Impact}}
+  {\newfontfamily\clsmemefont{TeX Gyre Heros}}
+\IfFontExistsTF{Times New Roman}
+  {\newfontfamily\clstimelinefont{Times New Roman}}
+  {\newfontfamily\clstimelinefont{TeX Gyre Termes}}
+\newcommand{\clsmemetext}[1]{%
+  \special{pdf:literal direct 2 Tr 0.45 w 0 0 0 RG}%
+  #1%
+  \special{pdf:literal direct 0 Tr}%
+}
+
+\begin{frame}{Classification is a also an important task}
+  \begin{center}
+    \begin{tikzpicture}
+      \node[inner sep=0,anchor=south west] (meme) at (0,0)
+        {\includegraphics[height=.72\textheight]{meme_classification_raw_top.png}};
+      \begin{scope}[x={(meme.south east)},y={(meme.north west)}]
+        \node[align=center,text=white,inner sep=0pt,font=\clsmemefont\fontsize{11}{11}\selectfont]
+          at (.24,.26) {\clsmemetext{PAPER ON\\CLASSIFICATION TSFM}};
+        \node[align=center,text=white,inner sep=0pt,font=\clsmemefont\fontsize{16}{16}\selectfont]
+          at (.81,.61) {\clsmemetext{ACCEPTED\\AT NEURIPS}};
+      \end{scope}
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Classification is a also an important task}
+  \begin{center}
+    \begin{tikzpicture}
+      \node[inner sep=0,anchor=south west] (meme) at (0,0)
+        {\includegraphics[height=.72\textheight]{meme_classification_raw_bottom.png}};
+      \begin{scope}[x={(meme.south east)},y={(meme.north west)}]
+        \node[align=center,text=white,inner sep=0pt,font=\clsmemefont\fontsize{9}{9}\selectfont]
+          at (.14,.48) {\clsmemetext{REVIEWER\\ASKING "DOES\\IT WORK\\FOR FORECASTING"}};
+        \node[align=center,text=white,inner sep=0pt,font=\clsmemefont\fontsize{10}{10}\selectfont]
+          at (.49,.38) {\clsmemetext{PAPER ON\\CLASSIFICATION TSFM}};
+        \node[align=center,text=white,inner sep=0pt,font=\clsmemefont\fontsize{12}{12}\selectfont]
+          at (.88,.70) {\clsmemetext{ACCEPTED\\AT\\NEURIPS}};
+      \end{scope}
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\begin{frame}[t]{Two types of tasks}
+  \begin{columns}[T]
+    \column{.48\textwidth}
+    \begin{alertblock}{Generative}
+      Model possible data from the input
+    \end{alertblock}
+    \begin{center}
+      \small
+      \setlength{\tabcolsep}{3pt}
+      \renewcommand{\arraystretch}{1.9}
+      \begin{tabular}{@{}>{\centering\arraybackslash}m{.22\linewidth}
+        >{\centering\arraybackslash}m{.27\linewidth}
+        >{\centering\arraybackslash}m{.43\linewidth}@{}}
+        \toprule
+        \head{Domain} & \head{Task} & \head{Models} \\
+        \midrule
+        Language & continue text &
+          \shortstack{\href{https://openai.com/gpt-5/}{GPT-5}\\
+            \href{https://www.anthropic.com/news/claude-opus-4-5}{Claude Opus 4.5}} \\
+        Vision & \shortstack{complete\\image} &
+          \shortstack{\href{https://docs.bfl.ml/flux_1_fill}{FLUX.1 Fill}\\
+            \href{https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1}{SDXL Inpainting}} \\
+        \bottomrule
+      \end{tabular}
+    \end{center}
+    \column{.48\textwidth}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[t]{Two types of tasks}
+  \begin{columns}[T]
+    \column{.48\textwidth}
+    \begin{alertblock}{Generative}
+      Model possible data from the input
+    \end{alertblock}
+    \begin{center}
+      \small
+      \setlength{\tabcolsep}{3pt}
+      \renewcommand{\arraystretch}{1.2}
+      \begin{tabular}{@{}>{\centering\arraybackslash}m{.22\linewidth}
+        >{\centering\arraybackslash}m{.27\linewidth}
+        >{\centering\arraybackslash}m{.43\linewidth}@{}}
+        \toprule
+        \head{Domain} & \head{Task} & \head{Models} \\
+        \midrule
+        Language & continue text &
+          \shortstack{\href{https://openai.com/gpt-5/}{GPT-5}\\
+            \href{https://www.anthropic.com/news/claude-opus-4-5}{Claude Opus 4.5}} \\
+        Vision & \shortstack{complete\\image} &
+          \shortstack{\href{https://docs.bfl.ml/flux_1_fill}{FLUX.1 Fill}\\
+            \href{https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1}{SDXL Inpainting}} \\
+        \bottomrule
+      \end{tabular}
+    \end{center}
+    \column{.48\textwidth}
+    \begin{block}{Discriminative}
+      Classify into a known category
+    \end{block}
+    \begin{center}
+      \small
+      \setlength{\tabcolsep}{3pt}
+      \renewcommand{\arraystretch}{1.4}
+      \begin{tabular}{@{}>{\centering\arraybackslash}m{.22\linewidth}
+        >{\centering\arraybackslash}m{.27\linewidth}
+        >{\centering\arraybackslash}m{.43\linewidth}@{}}
+        \toprule
+        \head{Domain} & \head{Task} & \head{Models} \\
+        \midrule
+        Language & sentiment classification &
+          \shortstack{\href{https://arxiv.org/abs/2111.09543}{DeBERTaV3}\\
+            \href{https://arxiv.org/abs/1907.11692}{RoBERTa}} \\
+        Vision & image classification &
+          \shortstack{\href{https://arxiv.org/abs/2508.10104}{DINOv3}\\
+            \href{https://arxiv.org/abs/2504.13181}{PEcore}} \\
+        \bottomrule
+      \end{tabular}
+    \end{center}
+  \end{columns}
+
+  \takeaway{(Often) different pre-training objectives, but similar backbones.}
+\end{frame}
+
+\begin{frame}{Classification foundation models timeline}
+  \begin{center}
+    \begin{tikzpicture}
+      \node[anchor=south west,inner sep=0pt] (timeline) at (0,0)
+        {\includegraphics[width=\textwidth]{classification-tsfm-timeline-transparent.png}};
+      \begin{scope}[x={(timeline.south east)},y={(timeline.north west)}]
+        \definecolor{clstimelinegreen}{HTML}{7ABBA8}
+        \definecolor{clstimelinefill}{HTML}{E8F4F0}
+        \node[draw=clstimelinegreen,fill=clstimelinefill,rounded corners=1.2pt,
+          line width=.35pt,inner xsep=2pt,inner ysep=1.5pt,
+          text=tmink,font=\clstimelinefont\bfseries\fontsize{5.3}{6.5}\selectfont]
+          (gpt4ts) at (.103,.425) {\href{https://arxiv.org/abs/2302.11939}{GPT4TS}};
+        \draw[clstimelinegreen!65,line width=.35pt] (gpt4ts.east)
+          .. controls +(.018,0) and +(0,-.055) .. (.145,.50);
+      \end{scope}
+    \end{tikzpicture}
+  \end{center}
+  \centerline{\tiny\color{tmmuted}Fang et al., 2026; GPT4TS: Zhou et al., 2023}
+  %\takeaway{Through August 2026; each model shown under its primary evaluated route.}
+\end{frame}
+
+\begin{frame}[t]{Overview of learning paradigms}
+  For an input time series $x$ and pretrained encoder $f_\theta$, predict its label $\hat y$ using:
+
+  \vspace{2mm}
+  \begin{itemize}
+    \setlength{\itemsep}{5mm}
+    \setlength{\abovedisplayskip}{5pt}
+    \setlength{\belowdisplayskip}{5pt}
+    \item \textbf{Frozen representations:} linear probe $g_\phi$ with frozen encoder
+      \[
+        z=f_\theta(x), \qquad \hat y=g_\phi(z)
+      \]
+    \item \textbf{Fine-tuning / adaptation:} linear probe $g_\phi$ with updated encoder params $\theta'$
+      \[
+        \hat y=g_\phi(f_{\theta'}(x))
+      \]
+    \item \textbf{In-context learning:} keep the predictor fixed; provide labelled
+      support examples as input.
+      \[
+        \hat y=F_\theta(S,x), \qquad S=\{(x_i,y_i)\}_{i=1}^{n}
+      \]
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[t]{Overview of learning paradigms}
+  For an input time series $x$ and pretrained encoder $f_\theta$, predict its label $\hat y$ using:
+
+  \vspace{2mm}
+  \begin{itemize}
+    \setlength{\itemsep}{5mm}
+    \setlength{\abovedisplayskip}{5pt}
+    \setlength{\belowdisplayskip}{5pt}
+    \item \textbf{Frozen representations:} linear probe $g_\phi$ with frozen encoder
+      \[
+        z=f_\theta(x), \qquad \hat y=g_\phi(z)
+      \]
+    \item[\textcolor{tmmuted!30!tmpaper}{\usebeamertemplate{itemize item}}]
+      \textcolor{tmmuted!30!tmpaper}{\textbf{Fine-tuning / adaptation:} linear probe $g_\phi$ with updated encoder params $\theta'$}
+      \[
+        \textcolor{tmmuted!30!tmpaper}{\hat y=g_\phi(f_{\theta'}(x))}
+      \]
+    \item \textbf{In-context learning:} keep the predictor fixed; provide labelled
+      support examples as input.
+      \[
+        \hat y=F_\theta(S,x), \qquad S=\{(x_i,y_i)\}_{i=1}^{n}
+      \]
+  \end{itemize}
+  %{\small $\theta$: pretrained parameters; $\theta'$: adapted parameters; $\phi$: fitted classifier parameters.}
+\end{frame}
+
+\begin{frame}{Human activity recognition task}
+  \label{slide:har}
+  {\small \underline{Data for today}: UC Human Activity Recognition dataset
+  
+  \textbf{Multivariate time series}: 9 total-acceleration axes measured using a smartphone.}
+
+  \vspace{2mm}
+  \begin{center}
+    \includegraphics[width=.8\textwidth,height=.50\textheight,keepaspectratio]{f654a640-1}
+  \end{center}
+  %\takeaway{Recognize the whole window, not the next sample.}
+\end{frame}
+
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\huge\bfseries\color{tmprimary}Part 1: Mantis}\par
+    \bigskip
+    \includegraphics[height=.55\textheight,keepaspectratio]{mantis-logo.png}
+  \end{center}
+  \vfill
+\end{frame}
+
+\begin{frame}{Mantis architecture}
+  \label{slide:mantis-architecture}
+
+  \vspace{-.5cm}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.65\textheight,keepaspectratio]{mantis-original-architecture}
+  \end{center}
+  \centerline{\tiny\color{tmmuted}Feofanov et al., 2026.}
+\end{frame}
+
+\begin{frame}{Contrastive pretraining}
+  \begin{columns}[T]
+    \column{.48\textwidth}
+      \centering
+      \textbf{Positive pair}\par
+      \vspace{.3cm}
+      \includegraphics[width=\textwidth,height=.34\textheight,keepaspectratio]{mantis-positive-paris.png}
+    \column{.48\textwidth}
+      \centering
+      \textbf{Negative pair}\par
+      \vspace{.3cm}
+      \includegraphics[width=\textwidth,height=.34\textheight,keepaspectratio]{mantis-negative-paris.png}
+  \end{columns}
+
+  \vspace{.5cm}
+  \centerline{\tiny\color{tmmuted}Feofanov et al., 2026}
+
+  \vspace{.3cm}
+  \begin{itemize}
+    \item \textbf{Positive pair}: two random crop-resize views of the same series.
+    \item \textbf{Negative pairs}: views of different series in the batch.
+    \item \textbf{Encoder} pulls positive embeddings together and pushes negatives apart.
+  \end{itemize}
+  %\takeaway{Learn representations without labels.}
+\end{frame}
+
+\begin{frame}{From real-world to synthetic time series}
+  \begin{center}
+    \includegraphics[width=.96\textwidth]{cauker-pipeline-transparent.png}
+  \end{center}
+  \centerline{\tiny\color{tmmuted}Xie et al., 2026}
+
+  \vspace{.3cm}
+  \begin{itemize}
+    \item Gaussian processes introduce temporal patterns.
+    \item Structural-causal model introduces shared clustering structure.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Synthetic data approaches real-data pretraining accuracy}
+  \begin{columns}[T]
+    \column{.49\textwidth}
+      \includegraphics[width=\textwidth]{cauker-ucr-uea-pca.png}
+
+      \centerline{\tiny PCA of original Mantis embeddings.}
+
+    \column{.46\textwidth}
+      \textbf{Pre-training results}
+      \begin{center}
+        \small
+        \setlength{\tabcolsep}{3pt}
+        \begin{tabular}{lrr}
+          \toprule
+          \head{Data} & \head{Series} & \head{Accuracy} \\
+          \midrule
+          Synthetic data & 100K & 78.55\% \\
+          Original real data & 1.89M & 78.66\% \\
+          \bottomrule
+        \end{tabular}
+      \end{center}
+      \centerline{\tiny\color{tmmuted}Xie et al., 2026}
+
+      \vspace{.5cm}
+
+      \begin{itemize}
+        \item[$\blacktriangleright$] Better sample-complexity
+        \item[$\blacktriangleright$] No accuracy drop 
+      \end{itemize}
+
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Token generator unit}
+  \label{slide:tokenizer}
+  \begin{center}
+    \clstokenizerdiagram{signal}
+  \end{center}
+  \vspace{.5cm}
+  %{\small $P=32$ patches, four samples per patch; output width $d=256$ per token.}
+  \takeaway{Encoding important time series priors into tokens}
+\end{frame}
+
+\begin{frame}{From one channel to one patch feature}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.61\textheight,keepaspectratio]{har-tokenizer-worked-patch}
+  \end{center}
+
+  %\takeaway{.}
+\end{frame}
+
+\begin{frame}{Next: follow the raw-statistics branch}
+  \begin{center}
+    \clstokenizerdiagram{stats}
+  \end{center}
+  %{\small Return to the raw channel; split into 32 patches of four samples.}
+  \takeaway{Preserving measurement scale that is lost due to normalization}
+\end{frame}
+
+\begin{frame}{Statistics branch: keep the raw patch means and deviations}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.61\textheight,keepaspectratio]{har-tokenizer-patch-statistics}
+  \end{center}
+  %{\small Same raw channel; 32 four-sample patches.
+  %Mean / std encodings: 32 dimensions each.}
+  %\takeaway{Statistics come from the raw signal, not the normalized convolution branches.}
+\end{frame}
+
+\begin{frame}{Encoding statistics}
+  \label{slide:scalar-geometry}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.60\textheight,keepaspectratio]{har-scalar-walk-upstairs}
+  \end{center}
+  %\centerline{\small Binary probes: 120 training / 80 held-out walking and upstairs windows.}
+  \takeaway{Simple statistics embeddings alone improve classification accuracy}
+\end{frame}
+
+\iffalse
+\begin{frame}{Importance of tokenization}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.61\textheight,keepaspectratio]{har-tokenizer-resolved-pair}
+  \end{center}
+  {\small Scaled logistic regression dashed boundary before/after tokenization}
+  %\takeaway{Raw probe: both standing. Tokenizer: both correct. Selected illustration, not a guarantee.}
+\end{frame}
+\fi
+
+\begin{frame}{What each module contributes?}
+  \label{slide:tokenizer-probes}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.61\textheight,keepaspectratio]{har-tokenizer-branch-probes}
+  \end{center}
+  %{\small Mean across 32 patches/channel; nine channels. Same split, scaling + LR; differing widths.}
+  %\takeaway{Statistics: 88.8\%; full tokens: 93.8\%. Readable information, not causal contribution.}
+\end{frame}
+
+\begin{frame}{Transformer backbone}
+  \begin{columns}[c]
+    \column{.05\textwidth}
+    \column{.2\textwidth}
+      \centering
+      \includegraphics[height=.56\textheight,trim=512bp 0bp 0bp 0bp,clip]{mantis-original-architecture}
+      \par\centerline{\tiny\color{tmmuted}Feofanov et al., 2026.}
+    \column{.7\textwidth}
+      \begin{itemize}
+        \item After the tokenizer: 32 patch tokens and a learned CLS token.
+        \item Six transformer blocks; eight attention heads per block.
+      \end{itemize}
+      \vspace{.5cm}
+      \centerline{\textbf{What is learned by the transformer block?}}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Looking into attention (1)}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.61\textheight,keepaspectratio]{har-attention-local-heads}
+  \end{center}
+  \vspace{-.5cm}
+  \centerline{\tiny\color{tmmuted}Block 1; fixed WALKING \texttt{total\_acc\_x}. Each head has its own logarithmic color scale}
+  \takeaway{Some attention heads focus on local keys and periodic patterns in the input}
+\end{frame}
+
+\begin{frame}{Looking into attention (2)}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.56\textheight,keepaspectratio]{har-attention-key-heads}
+  \end{center}
+  \vspace{-.5cm}
+
+  \begin{center}{\tiny\color{tmmuted}Last row: CLS reads tokens. Last column: queries read CLS. Independent log scales.}
+  %Block 1 CLS key: learned input, not yet a data-dependent window summary.\\
+  %MantisV2 on UCI HAR (Anguita et al., 2013).}
+  \end{center}
+  \takeaway{Other heads favor key positions shared across queries}
+\end{frame}
+
+\begin{frame}{Follow one query back onto the raw signal}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.56\textheight,keepaspectratio]{har-attention-query-routing}
+  \end{center}
+    \vspace{-.5cm}
+
+  \begin{center}{\tiny\color{tmmuted}Outline: steepest-slope query patch. Row-centered log weights minus the training mean.
+  Red / blue: more / less relative preference than that position baseline; separate head scales.}\end{center}
+  %\takeaway{Same query, different routing. Colored patches are not isolated causal explanations.}
+\end{frame}
+
+\begin{frame}{The last block is not automatically the best feature}
+  \label{slide:mantis-depth}
+  \begin{columns}[c]
+    \column{.50\textwidth}
+    \begin{center}
+      \includegraphics[width=\linewidth,height=.51\textheight,keepaspectratio]{har-mantis-accuracy-over-depth}
+    \end{center}
+    \column{.46\textwidth}
+    \begin{center}
+      \setlength{\fboxsep}{2pt}
+      \href{https://arxiv.org/abs/2510.26777v1}{%
+        \fbox{\includegraphics[width=.94\linewidth]{paper-auer-title.png}}}\\[-1pt]
+      {\footnotesize Auer et al.\ (2025): combine forecasting layers}
+
+      \vspace{2mm}
+      \href{https://arxiv.org/abs/2506.08641v3}{%
+        \fbox{\includegraphics[width=.94\linewidth]{paper-roschmann-title.png}}}\\[-1pt]
+      {\footnotesize Roschmann et al.\ (2026): intermediate ViT layers}
+
+      \vspace{2mm}
+      \href{https://arxiv.org/abs/2611.11531v1}{%
+        \fbox{\includegraphics[width=.94\linewidth]{paper-odonnat-title.png}}}\\[-1pt]
+      {\footnotesize Odonnat et al.\ (2026): layers and modules}
+    \end{center}
+  \end{columns}
+
+  \vspace{.5cm}
+  \takeaway{Choosing the right layer matters!}
+\end{frame}
+
+\newcommand{\clsmantisstages}[1]{%
+  \definecolor{clsplotblue}{HTML}{0072B2}
+  \begin{center}
+    \begin{tikzpicture}[x=.073cm,y=.40cm]
+      \path[use as bounding box] (-70,-2.5) rectangle (110,6.5);
+      \foreach \tick in {0,25,50,75,100} {
+        \draw[gray!18] (\tick,-.5) -- (\tick,6.5);
+        \node[below,font=\small] at (\tick,-.5) {\tick};
+      }
+      \draw[gray] (0,-.5) -- (107,-.5);
+      \newcommand{\clsmantisrow}[4]{%
+        \node[anchor=east,font=\small] at (-1,##1) {##2};
+        \draw[##4!35,line width=.9pt] (0,##1) -- (##3,##1);
+        \fill[##4] (##3,##1) circle (2pt);
+        \node[anchor=west,font=\small,text=##4] at ({##3+1},##1) {##3\%};
+      }
+      \clsmantisrow{6}{Raw samples}{49.58}{gray}
+      \ifnum#1>1
+        \clsmantisrow{5}{Signal branch only}{63.75}{clsplotblue}
+        \clsmantisrow{4}{Difference branch only}{62.92}{clsplotblue}
+        \clsmantisrow{3}{Statistics encodings only}{88.75}{clsplotblue}
+      \fi
+      \ifnum#1>2
+        \clsmantisrow{2}{Joined branches (before projection)}{89.58}{clsplotblue}
+      \fi
+      \ifnum#1>3
+        \clsmantisrow{1}{Projected tokens (no attention)}{93.75}{clsplotblue}
+      \fi
+      \ifnum#1>4
+        \clsmantisrow{0}{Best observed transformer block (4)}{95.83}{clsplotblue}
+      \fi
+      \node[below=5mm,font=\small] at (50,-.5) {Held-out accuracy (\%)};
+    \end{tikzpicture}
+  \end{center}
+}
+
+\begin{frame}[t]{From raw samples to the strongest observed Mantis features}
+  \clsmantisstages{1}
+\end{frame}
+
+\begin{frame}[t]{From raw samples to the strongest observed Mantis features}
+  \clsmantisstages{2}
+\end{frame}
+
+\begin{frame}[t]{From raw samples to the strongest observed Mantis features}
+  \clsmantisstages{3}
+\end{frame}
+
+\begin{frame}[t]{From raw samples to the strongest observed Mantis features}
+  \clsmantisstages{4}
+\end{frame}
+
+\begin{frame}[t]{From raw samples to the strongest observed Mantis features}
+  \clsmantisstages{5}
+  %{\small 360 training / 240 subject-held-out windows; nine channels. Same scaled LR; differing feature widths.}
+  \takeaway{All parts of the model contribute to the final performance.}
+\end{frame}
+
+\newcommand{\clstimeetokenizerdiagram}[1]{%
+  \begin{tikzpicture}[
+    normalized/.style={text=tmmuted},
+    stats/.style={text=tmmuted},
+    normalizedarrow/.style={clsarrow},
+    statsarrow/.style={clsarrow},
+    #1/.append style={draw=tmprimary, text=tmprimary, fill=tmprimary!8!tmpaper,
+      line width=.9pt, font=\small\bfseries},
+    #1arrow/.style={->, thick, tmprimary}]
+    \node[clsbox, text width=19mm] (raw) {raw $x$\\128 samples};
+    \node[clsbox, normalized, right=9mm of raw, yshift=15mm, text width=66mm] (shape)
+      {normalize $\rightarrow$ 16-sample patches $\rightarrow$ linear projection};
+    \node[clsbox, stats, right=9mm of raw, text width=66mm] (patch)
+      {raw patch mean / std\\transform + project};
+    \node[clsbox, stats, right=9mm of raw, yshift=-15mm, text width=66mm] (series)
+      {raw series mean / std\\transform + project};
+    \node[clsbox, right=7mm of patch, text width=17mm] (out) {sum\\128D token};
+    \draw[normalizedarrow] (raw.east) -- (shape.west);
+    \draw[normalizedarrow] (shape.east) -- (out.west);
+    \foreach \n in {patch,series} {
+      \draw[statsarrow] (raw.east) -- (\n.west);
+      \draw[statsarrow] (\n.east) -- (out.west);
+    }
+  \end{tikzpicture}%
+}
+
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\huge\bfseries\color{tmprimary}Part 2: TimeEE}\par
+    \bigskip
+    {\Large From linear probing to in-context learning}
+  \end{center}
+  \vfill
+\end{frame}
+
+\begin{frame}{From Mantis embeddings to in-context learning}
+  \textbf{Mantis + linear probe}
+  \begin{itemize}
+    \item[\clscheck] Rich pretrained embeddings from signal, differences and patch statistics.
+    \item[\clscheck] Lightweight classifier on labelled embeddings to obtain test predictions.
+    \item[\clscross] Frozen encoder doesn't leverage train labels.
+  \end{itemize}
+
+  \vspace{.5cm}
+  \textbf{An alternative: in-context learning}
+  \begin{itemize}
+    \item Like tabular foundation models: provide labelled examples as context.
+    \item Predict queries without fitting a new classifier.
+  \end{itemize}
+  \begin{center}
+    $z=f_\theta(x),\ \hat y=g_\phi(z)
+    \quad\longrightarrow\quad
+    \hat y=F_\theta(\{(x_i,y_i)\},x)$
+  \end{center}
+  \takeaway{Can we generate meaningful synthetic tasks without manual annotation?}
+\end{frame}
+
+\begin{frame}{How can we generate labelled time-series tasks?}
+  \textbf{Start with a dynamical system:} vector autoregression with exogenous input (VARX).
+  \[
+    y_t =
+    \underbrace{\colorbox{tmprimary!17}{$\displaystyle\sum_{k=1}^{p} A_k y_{t-k}$}}_{\text{past dynamics}}
+    + \underbrace{\colorbox{tmvarxblue!17}{$\displaystyle\sum_{j=0}^{s} B_j x_{t-j}$}}_{\text{external input}}
+    + \underbrace{\colorbox{tmaccent!17}{$\displaystyle\epsilon_t$}}_{\text{noise}},
+    \qquad \epsilon_t\sim\mathcal N(0,\Sigma)
+  \]
+  \begin{itemize}
+    \item $y_t$: generated multivariate signal; $x_t$: external driving signal.
+    \item $A_k,B_j$: weighted dependencies at different time lags.
+    \item Choose a class-specific regime, then simulate many recordings.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Synthetic classes from different dependency graphs}
+  \begin{columns}[c]
+    \column{.45\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=.59\textheight,keepaspectratio,trim=0bp 0bp 125bp 0bp,clip]{timee-original-generation}
+    \column{.5\textwidth}
+      \textbf{Structural variation}
+      \begin{itemize}
+        \item Start from a shared dependency graph.
+        \item Drop different edges to define classes.
+        \item Simulate many signals per class.
+      \end{itemize}
+      \medskip
+      {\small Graph topology = class label}
+  \end{columns}
+  \vspace{.5cm}
+  \takeaway{Class membership is determined by the graph topology.}
+\end{frame}
+
+\begin{frame}{Synthetic classes from variations in the input}
+  \vspace{.5cm}
+  \begin{columns}[c]
+    \column{.58\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.8]
+        \node[inner sep=0pt] at (0,-.5) {\includegraphics[width=3.2cm,trim=245bp 91bp 7bp 12bp,clip]{timee-original-generation}};
+        \node[inner sep=0pt] at (5.3,-.5) {\includegraphics[width=4.1cm,trim=238bp 2bp 0bp 117bp,clip]{timee-original-generation}};
+        \node[font=\bfseries] at (0,2) {Shared graph};
+        \node[font=\bfseries] at (5.1,2) {Class-dependent signals};
+        \fill[black] (2.26,-.54) -- (2.42,-.54) -- (2.42,-.60) -- (2.58,-.50)
+          -- (2.42,-.40) -- (2.42,-.46) -- (2.26,-.46) -- cycle;
+      \end{tikzpicture}
+      \centerline{\tiny\color{tmmuted}K\"uken et al., 2026.}
+
+    \column{.4\textwidth}
+      \textbf{Signal variation}
+      \begin{itemize}
+        \item Graph fixed.
+        \item Warp inputs at different speeds.
+        \item Speed range defines class.
+      \end{itemize}
+  \end{columns}
+  \takeaway{Class membership is determined by variations in the input.}
+\end{frame}
+
+\begin{frame}{TimeEE architecture}
+  \label{slide:timee-architecture}
+  \label{slide:timee}
+  \begin{columns}[c]
+    \column{.48\textwidth}
+      \centering
+      \textbf{1. Tokenization and label conditioning}\par\vspace{.5cm}
+      \includegraphics[height=.63\textheight,trim=0bp 0bp 0bp 164bp,clip]{timee-original-architecture}
+    \column{.48\textwidth}
+      \centering
+  \end{columns}
+  \centerline{\tiny\color{tmmuted}K\"uken et al., 2026.}
+\end{frame}
+
+\begin{frame}{TimeEE architecture}
+  \begin{columns}[c]
+    \column{.48\textwidth}
+      \centering
+      \textbf{1. Tokenization and label conditioning}\par\vspace{.5cm}
+      \includegraphics[height=.63\textheight,trim=0bp 0bp 0bp 164bp,clip]{timee-original-architecture}
+    \column{.48\textwidth}
+      \centering
+      \textbf{2. Encoder and in-context prediction}\par\vspace{.5cm}
+      \includegraphics[height=.63\textheight,trim=0bp 136bp 0bp 0bp,clip]{timee-original-architecture}
+  \end{columns}
+  \centerline{\tiny\color{tmmuted}K\"uken et al., 2026.}
+\end{frame}
+
+\begin{frame}{In-context pretraining}
+  \begin{center}
+    \begin{tikzpicture}
+      \node[clsbox, text width=31mm] (data) {Synthetic task\\all labels known};
+      \node[clsbox, right=10mm of data, text width=39mm] (episode)
+        {Support $S=\{(x_i,c_i)\}$\\Query input: $x_q$ only};
+      \node[clsbox, right=10mm of episode, text width=31mm, draw=tmprimary] (train)
+        {TimeEE prediction\\$\hat p_\theta(c_q\mid S,x_q)$};
+      \draw[clsarrow] (data) -- (episode);
+      \draw[clsarrow] (episode) -- (train);
+    \end{tikzpicture}
+  \end{center}
+  \[
+    \mathcal L(\theta)=-\sum_{q\in Q}\log\hat p_\theta(c_q\mid S,x_q)
+  \]
+  \begin{itemize}
+    \item \textbf{Support labels}: model inputs that define the current task.
+    \item \textbf{Query labels}: hidden from the input; targets for cross-entropy.
+    \item \textbf{Pretraining}: update weights; repeat over new synthetic tasks.
+  \end{itemize}
+  \medskip
+  %\centerline{\small\color{tmmuted}K\"uken et al., 2026, \S3.1.}
+  \takeaway{Supervised pre-training that gives test labels directly}
+\end{frame}
+
+\begin{frame}{What changes compared with Mantis?}
+
+  \vspace{1cm}
+
+  \begin{itemize}
+    \setlength{\itemsep}{5mm}
+
+    \item \textbf{Cross-series attention}: let the model attend to the labelled training set.
+    \item \textbf{Class embeddings}: inject known train labels into patch features.
+    \item \textbf{ICL module}: combine labelled train and test representations to predict.
+  \end{itemize}
+
+  %\takeaway{Support examples and their labels condition feature extraction, not just a separate probe.}
+\end{frame}
+
+\begin{frame}{Are HAR centroids close to their class-embeddings?}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.515\textheight,keepaspectratio]{har-timee-class-embeddings}
+  \end{center}
+  %\centerline{\small Separate t-SNE fits: filled circles = HAR centroids; hollow triangles = label vectors.}
+  %\centerline{\small Left: pre-label patches. Right: compressed CLS before ICL labels, after patch labels.}
+  %\centerline{\small Euclidean nearest vector matches centroid label: 1/6 in each space; 10 supports/class.}
+  \takeaway{Class embeddings are not class prototypes!}
+\end{frame}
+
+\begin{frame}{Effect of shuffled support labels}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.61\textheight,keepaspectratio]{har-timee-support-control}
+  \end{center}
+  %\centerline{\small\color{tmmuted}60/180/300 balanced supports; 360 probe-training and 240 test queries; one shuffle.}
+  \takeaway{Shuffled support labels affect both embedding quality and ICL predictions.}
+\end{frame}
+
+\begin{frame}{TimeEE: temporal attention across heads}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.56\textheight,keepaspectratio]{har-timee-temporal-heads}
+  \end{center}
+  \centerline{\tiny\color{tmmuted}Block 1; fixed WALKING query. Orange: P4 row. C = CLS; P = patch. Independent logarithmic color scales per head.}
+  \takeaway{Different heads attend to class embeddings and/or patches.}
+\end{frame}
+
+\begin{frame}{From TimeEE patches to in-context predictions}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.49\textheight,keepaspectratio]{har-timee-stage-accuracy}
+  \end{center}
+  \centerline{\small\color{tmmuted}Full HAR test: 2,947 windows, 9 channels; TimeEE 128 samples (Mantis: 512).}
+  \centerline{\small\color{tmmuted}Probes: 60 supports + 7,292 training queries; ICL: 60 supports only.}
+  \centerline{\small\color{tmmuted}Probes concatenate channel features; ICL averages channel probabilities.}
+  \takeaway{Linear probes measure readability, not the contribution of individual modules.}
+\end{frame}
+
+\setcounter{section}{3}
+\sectionframe{Open challenges}{True zero-shot, meaningful benchmarks, and time-series-native ideas}
+
+\begin{frame}{True zero-shot: can TSFMs work CLIP-style?}
+  \centering
+  \begin{tikzpicture}[font=\footnotesize]
+    \node[draw=tmrule,rounded corners,minimum width=2.8cm,minimum height=1.5cm,
+      inner sep=0pt]
+      (signal) at (0,1.05) {};
+    \node[anchor=north,font=\footnotesize\bfseries] at (0,1.72)
+      {HAR time series $x(t)$};
+    \draw[tmprimary,thick] (-1.1,.98) .. controls (-.8,1.18) and (-.55,.76) .. (-.25,.96)
+      .. controls (.05,1.16) and (.35,.74) .. (.62,.96) .. controls (.83,1.10) and (.98,.82) .. (1.1,1.00);
+    \draw[tmmuted,thick] (-1.1,.76) .. controls (-.8,.60) and (-.55,.98) .. (-.25,.78)
+      .. controls (.05,.60) and (.35,1.00) .. (.62,.78) .. controls (.83,.66) and (.98,.92) .. (1.1,.72);
+    \draw[tmrule,thick] (-1.1,.54) .. controls (-.8,.68) and (-.55,.40) .. (-.25,.56)
+      .. controls (.05,.70) and (.35,.42) .. (.62,.56) .. controls (.83,.64) and (.98,.46) .. (1.1,.58);
+    \node[draw=tmrule,rounded corners,minimum width=2.8cm,minimum height=.85cm,
+      text width=2.8cm,inner sep=0pt,align=center] (labels) at (0,-.95)
+      {\textbf{Class text}\\{\scriptsize ``sitting'' \quad ``walking''}};
+
+    \node[draw=tmrule,rounded corners,minimum width=2.4cm,minimum height=1.05cm,
+      align=center] (tsenc) at (3.65,1.05)
+      {\textbf{Time-series}\\\textbf{encoder}\\$f_{\mathrm{TS}}$};
+    \node[draw=tmrule,rounded corners,minimum width=2.4cm,minimum height=.85cm,
+      align=center] (txtenc) at (3.65,-.95)
+      {\textbf{Text encoder}\\$f_{\mathrm{text}}$};
+
+    \draw[->,thick,draw=tmprimary] (signal.east) -- (tsenc.west);
+    \draw[->,thick,draw=tmprimary] (labels.east) -- (txtenc.west);
+    \coordinate (merge) at (6.05,.05);
+    \draw[thick,draw=tmprimary] (tsenc.east) -- (merge);
+    \draw[thick,draw=tmprimary] (txtenc.east) -- (merge);
+    \fill[tmprimary] (merge) circle (1.5pt);
+    \node[font=\footnotesize\bfseries] at (7.85,1.55) {Class probabilities};
+    \node[font=\footnotesize] at (7.05,.88) {sitting};
+    \node[font=\footnotesize] at (8.65,.88) {walking};
+    \node[draw=tmrule,minimum width=1.6cm,minimum height=.8cm] (sit) at (7.05,.15) {0.18};
+    \node[draw=tmprimary,fill=tmprimary!15,thick,minimum width=1.6cm,minimum height=.8cm]
+      (walk) at (8.65,.15) {\textbf{0.82}};
+  \end{tikzpicture}
+  \[
+    \hat y=\arg\max_c p(c\mid x)
+  \]
+  %{\footnotesize Illustrative probabilities, not trained TS-CLIP outputs.}
+  \takeaway{Match a new signal to class text.}
+\end{frame}
+
+\begin{frame}{Do UCR/UEA benchmarks let foundation models shine?}
+  \begin{enumerate}
+    \setlength{\itemsep}{5mm}
+    \item \textbf{UCR/UEA} are the most widely used time-series classification benchmarks.
+    \item \textbf{MultiRocket} is among their top-performing methods (Tan et al., 2022).
+      \begin{itemize}
+        %\setlength{\itemsep}{5mm}
+        \item Fixed random convolution kernels; pooled features; linear classifier.
+        \item Top-tier performance arrived only recently, using classic ROCKET-style tricks.
+      \end{itemize}
+  \end{enumerate}
+  \vspace{5mm}
+  \centerline{\textbf{Does this mean time-series classification is easy?}}
+  \vspace{1mm}
+  \centerline{\textcolor{tmmuted}{or}}
+  \vspace{1mm}
+  \centerline{\textbf{Current benchmarks do not measure the true difficulty of TSC?}}
+  %\takeaway{High scores on fixed archives do not prove broad transfer.}
+\end{frame}
+
+\begin{frame}{Inventing on time series - or reusing tabular FM tricks?}
+  \begin{center}
+    \begin{tikzpicture}
+      \node[inner sep=0,anchor=south west] (meme) at (0,0)
+        {\includegraphics[height=.65\textheight]{meme_ts_tfm.png}};
+      \begin{scope}[x={(meme.south east)},y={(meme.north west)}]
+        \node[align=center,text=white,inner sep=0pt,
+          font=\clsmemefont\fontsize{7}{7}\selectfont]
+          at (.26,.84) {\clsmemetext{INNOVATING \\FOR TIME\\SERIES}};
+        \node[align=center,text=white,inner sep=0pt,
+          font=\clsmemefont\fontsize{7}{7}\selectfont]
+          at (.64,.84) {\clsmemetext{REUSING\\TABULAR FM\\TRICKS}};
+      \end{scope}
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-.3cm}
+  \takeaway{We should be looking for genuinely novel time-series-native ideas}
+\end{frame}
+
+\begin{frame}{References and implementation sources}
+  \fontsize{9}{10}\selectfont
+  \begin{thebibliography}{9}
+    \setlength{\itemsep}{0pt}
+    \bibitem{survey}
+      Fang et al. \emph{Surveying and Benchmarking Foundation Models for
+      Time Series Classification}. 2026.
+      \href{https://doi.org/10.20944/preprints202609.2097.v1}{Survey preprint}.
+    \bibitem{mantis}
+      Feofanov et al. \emph{MantisV2: Closing the Zero-Shot Gap in Time
+      Series Classification}. 2026.
+      \href{https://arxiv.org/abs/2602.17868}{arXiv:2602.17868}.
+    \bibitem{cauker}
+      Xie et al. \emph{CauKer: Classification Time Series Foundation Models
+      Can Be Pretrained on Synthetic Data}. 2026.
+      \href{https://arxiv.org/abs/2508.02879}{arXiv:2508.02879}.
+    \bibitem{timee}
+      K\"uken et al. \emph{TimEE: End-to-end Time Series Classification
+      via In-Context Learning}. 2026.
+      \href{https://arxiv.org/abs/2607.07500}{arXiv:2607.07500}.
+    \bibitem{multirocket}
+      Tan et al. \emph{MultiRocket: Multiple pooling operators and
+      transformations for fast and effective time series classification}.
+      DMKD, 2022. \href{https://arxiv.org/abs/2102.00457}{arXiv}.
+    \bibitem{har}
+      Anguita et al. \emph{A Public Domain Dataset for Human Activity
+      Recognition Using Smartphones}. ESANN, 2013.
+  \end{thebibliography}
+  \href{https://github.com/vfeofanov/mantis}{Mantis code}
+  \quad
+  \href{https://github.com/automl/timee}{TimeEE code}
+  \quad
+  \href{https://github.com/tomMoral/2026-neurips-tutorial-tsfm/blob/main/02-classification.ipynb}{Tutorial notebook}
+\end{frame}
+
+\begin{frame}{Your turn: follow a sensor window all the way to tokens}
+  \label{slide:classification-handoff}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.4}
+    \small
+    \begin{tabular}{lll}
+      \toprule
+      \head{Notebook stop} & \head{What to inspect} & \head{What to check} \\
+      \midrule
+      \S0: Mantis tokenizer & one HAR channel, every branch & exact forward-pass agreement \\
+      \S1a: frozen features & probe and depth curve & training / validation / test roles \\
+      \S1b: TimeEE & support, queries, ensemble & label budget and fixed batches \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \begin{enumerate}
+    \item \textbf{Task}: whole-window labels are not future values.
+    \item \textbf{Mantis}: reusable features; preserve shape, changes, and scale.
+    \item \textbf{TimeEE}: labelled examples define the task inside the forward pass.
+  \end{enumerate}
+  \begin{center}
+    \textbf{\color{tmprimary}Open \texttt{02-classification.ipynb}: start at Section 0.}
+  \end{center}
+\end{frame}
+
+\appendix
+\section{Appendix}
+
+\begin{frame}{Feature quality depends on layer and module}
+  \label{slide:mantis-module-probes}
+  \begin{center}
+    \includegraphics[width=.98\textwidth,height=.60\textheight,keepaspectratio]{har-mantis-module-probes}
+  \end{center}
+  \centerline{\small rc1 / rc2: residual sums; act: SwiGLU. Same 360 training / 240 held-out windows.}
+  \takeaway{Layer and module both matter; validate the choice on separate data.}
+\end{frame}
+
+\begin{frame}{TimeEE transformer backbone}
+  \begin{center}
+    \begin{tikzpicture}
+      \node[clsbox, text width=21mm] (temporal)
+        {Temporal attention\\5 layers\\within each recording};
+      \node[clsbox, right=4mm of temporal, text width=21mm, draw=tmprimary] (cross)
+        {Cross-series attention\\5 layers\\same token position};
+      \node[clsbox, right=4mm of cross, text width=20mm] (compress)
+        {Compression\\4 CLS slots\\to one 512D vector};
+      \node[clsbox, right=4mm of compress, text width=20mm, draw=tmprimary] (icl)
+        {ICL attention\\2 layers\\across recordings};
+      \node[clsbox, right=4mm of icl, text width=17mm] (decoder)
+        {Decoder\\6-class\\probabilities};
+      \draw[clsarrow] (temporal) -- (cross);
+      \draw[clsarrow] (cross) -- (compress);
+      \draw[clsarrow] (compress) -- (icl);
+      \draw[clsarrow] (icl) -- (decoder);
+    \end{tikzpicture}
+  \end{center}
+  \medskip
+  \begin{center}
+    \textbf{Two axes of context:} tokens within a recording, then recordings at a token index.
+  \end{center}
+  \takeaway{TimeEE first builds within-series features, then compares support and query recordings.}
+\end{frame}
+
+\begin{frame}{TimeEE detail: normalization before patch projection}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.46\textheight,keepaspectratio]{har-timee-tokenization}
+  \end{center}
+  \[
+    z(t)=\operatorname{asinh}\!\left(\frac{x(t)-\mu_x}{\sigma_x}\right),
+    \qquad \widetilde z(t)=\frac{z(t)-\mu_S(t)}{\sigma_S(t)}
+  \]
+  \takeaway{The support reference is computed at each time index, across all 60 support recordings.}
+\end{frame}
+
+\begin{frame}{TimeEE detail: raw patch and series statistics}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.60\textheight,keepaspectratio]{har-timee-statistics}
+  \end{center}
+  \takeaway{Raw statistics are transformed and projected before being added to each patch token.}
+\end{frame}
+
+\begin{frame}{TimeEE detail: checking one token coordinate}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.59\textheight,keepaspectratio]{har-timee-worked-patch}
+  \end{center}
+  \takeaway{All 128 projection sums are checked against the actual query token.}
+\end{frame}
+
+\begin{frame}{Where do label embeddings change query geometry?}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.58\textheight,keepaspectratio]{har-timee-label-feature-tsne}
+  \end{center}
+  \centerline{\small 240 held-out queries; zero one support-label vector at a time, leave the other intact.}
+  \centerline{\small $\Delta$: RMS distance change / RMS native distances; joint t-SNE within each row.}
+  \centerline{\small Effects first appear after cross-series attention and ICL block 1, respectively.}
+\end{frame}
+
+\begin{frame}{TimeEE: cross-series attention across all heads}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.56\textheight,keepaspectratio]{har-timee-cross-series-heads}
+  \end{center}
+  \centerline{\tiny\color{tmmuted}Block 1; one WALKING query, 60 supports (10 per class) and self.}
+  \centerline{\tiny\color{tmmuted}Rows: separate CLS or patch positions. Independent log scales; routing is not class evidence.}
+  \takeaway{At each token position, the query reads support series and itself.}
+\end{frame}
+
+\begin{frame}{TimeEE: attention rollout across five blocks}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.54\textheight,keepaspectratio]{har-timee-attention-rollout}
+  \end{center}
+  \centerline{\tiny\color{tmmuted}Same WALKING query; right: 60 supports and self, at each token position.}
+  \centerline{\tiny\color{tmmuted}Separate rollouts: average heads, add identity and normalize at each block.}
+  \takeaway{Approximate routing only: rollout omits value projections, MLPs and normalization.}
+\end{frame}
+
+\begin{frame}{TimeEE compression: one head routes nearly uniformly here}
+  \label{slide:timee-compression-diagnostic}
+  \begin{center}
+    \includegraphics[width=.94\textwidth,height=.54\textheight,keepaspectratio]{har-timee-compression}
+  \end{center}
+  \begin{center}{\small\color{tmmuted}Same WALKING query; slot 0, head 1. Dashed line = uniform routing over eight patches.\\
+  The four slots have nearly identical routing rows in this head for this query.}\end{center}
+  \takeaway{This diagnostic does not establish distinct slot roles or a benefit over mean pooling.}
+\end{frame}
+
+\begin{frame}{TimeEE detail: ICL attention is not a class vote}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.48\textheight,keepaspectratio]{har-timee-icl-decoder}
+  \end{center}
+  \begin{center}{\small\color{tmmuted}Left: routing summed over 10 supports per class (self: one recording).\\
+  Further ICL, value/residual processing and the decoder precede the final softmax.}\end{center}
+  \takeaway{Largest routing mass: upstairs. Prediction: walking. Attention is not a class vote.}
+\end{frame}
+
+\begin{frame}{TimeEE detail: where is activity linearly readable?}
+  \begin{center}
+    \includegraphics[width=\textwidth,height=.52\textheight,keepaspectratio]{har-timee-stage-probes}
+  \end{center}
+  \begin{center}{\small\textbf{External probes: 60 + 360 = 420 labels. Native decoder: 60 only.}\\
+  \color{tmmuted}Early: 128D patch mean; later: 512D summaries. Same 240 test windows.}\end{center}
+  \takeaway{Linear readability is not module importance; label budgets differ.}
+\end{frame}
+\endgroup
