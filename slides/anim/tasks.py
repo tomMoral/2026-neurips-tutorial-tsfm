@@ -288,7 +288,8 @@ class TimeScales(Scene):
         rings = VGroup(*[Circle(radius=.22, color=ACCENT, stroke_width=3).move_to(
             [x(i / (n - 1)), bottom + height * years[i] / wmax, 0]) for i in DATA["christmas"]])
         self.play(FadeTransform(head, head2), FadeTransform(card, card2), FadeOut(here))
-        self.play(rows2[0].animate.set_opacity(1), LaggedStart(*[Create(r) for r in rings], lag_ratio=.3), run_time=2)
+        christmas = text("Christmas weeks", 16, ACCENT).next_to(rings[0], DOWN, buff=.15)
+        self.play(rows2[0].animate.set_opacity(1), LaggedStart(*[Create(r) for r in rings], lag_ratio=.3), FadeIn(christmas), run_time=2)
         self.wait(.05)
 
         # Zoom into the pandemic: its weeks stretch to the full width while morphing into days
@@ -301,7 +302,7 @@ class TimeScales(Scene):
         tail_part = polyline(years[i1:], xi, x(1) - xi, bottom, height, wmax)
         self.remove(line)
         self.add(head_part, tail_part)
-        self.play(span.animate.set_fill(opacity=1), FadeOut(rings), run_time=.4)
+        self.play(span.animate.set_fill(opacity=1), FadeOut(rings), FadeOut(christmas), run_time=.4)
         daily = np.asarray(DATA["covid"], dtype=float)
         m, dmax = len(daily), 1.15 * daily.max()
         self.play(Transform(head_part, polyline(daily, PLOT_LEFT, PLOT_WIDTH, bottom, height, dmax)), FadeOut(tail_part),
