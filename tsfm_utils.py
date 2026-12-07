@@ -54,6 +54,24 @@ def load_bike_counts(path=BIKE_DATA):
     return counts.asfreq("h")
 
 
+LIVE_API = "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/comptage-velo-donnees-compteurs/exports/csv"
+
+
+def load_live_counts(counter, days=90):
+    """The latest hourly counts of a counter, from the open data of Paris (UTC).
+
+    The city publishes the counts once a day, with about one day of delay.
+    """
+    from urllib.parse import urlencode
+
+    start = (pd.Timestamp.now("UTC") - pd.Timedelta(days=days)).strftime("%Y-%m-%d")
+    query = {"select": "date,sum_counts", "where": f'nom_compteur = "{counter}" and date >= "{start}"',
+             "order_by": "date", "delimiter": ","}
+    raw = pd.read_csv(f"{LIVE_API}?{urlencode(query)}")
+    index = pd.to_datetime(raw["date"], utc=True).dt.tz_localize(None)
+    return raw.set_index(index)["sum_counts"].astype("float32").asfreq("h")
+
+
 def load_counter_locations(path=SITES_DATA):
     df = pd.read_parquet(path)
     return df.drop_duplicates("counter_name").set_index("counter_name")[["latitude", "longitude"]]
@@ -346,6 +364,11 @@ def set_style():
         "legend.frameon": False, "legend.labelcolor": INK,
         "axes.prop_cycle": plt.cycler(color=list(COLORS.values())[1:]),
     })
+    try:  # the cream page of the slides, in Jupyter and in the HTML export (Colab sandboxes it)
+        from IPython.display import HTML, display
+        display(HTML(f"<style>body, .jp-Notebook, .jp-NotebookPanel-notebook {{ background: {PAPER}; }}</style>"))
+    except ImportError:
+        pass
     try:  # vector figures in the notebook, sharp on the slides and in the HTML export
         from matplotlib_inline.backend_inline import set_matplotlib_formats
         set_matplotlib_formats("svg")
