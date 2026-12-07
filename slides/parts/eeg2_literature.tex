@@ -13,55 +13,53 @@
     \foreach \c in {0,...,2} \foreach \t in {0,...,3}
       \node[littok] at (\t*.32, -\c*.32) {};
   },
-  litchip/.style={rounded corners=2pt, inner sep=2.5pt, font=\scriptsize, align=center,
+  litchip/.style={rounded corners=2pt, inner sep=2.5pt, font=\footnotesize, align=center,
     minimum height=5mm},
   litok/.style={litchip, draw=tmprimary!50, fill=tmprimary!10, text=tmink},
   litopen/.style={litchip, draw=tmaccent!70, fill=tmaccent!12, text=tmink},
-  litq/.style={litchip, draw=tmink!40, fill=tmcard, text=tmink, text width=3.9cm},
+  litq/.style={litchip, draw=tmink!40, fill=tmcard, text=tmink, text width=4.6cm},
 }
-\newcommand{\litpre}{{\color{tmaccent}\tiny preprint}}
+\newcommand{\litpre}{{\color{tmaccent}\scriptsize preprint}}
 
 \sectionframe{Where EEG foundation models stand}{A recipe the field agrees on, and the choices it leaves open}
 
 % ---------------------------------------------------------------------------
 \begin{frame}{Timeline of EEG foundation models}
   \centering
-  \begin{tikzpicture}[every node/.style={font=\scriptsize},
-      model/.style={text=tmprimary, font=\scriptsize\bfseries, inner sep=1pt},
-      bench/.style={text=tmaccent, font=\scriptsize\bfseries, inner sep=1pt},
-      hrs/.style={text=tmmuted, font=\tiny},
+  \begin{tikzpicture}[every node/.style={font=\footnotesize},
+      model/.style={text=tmprimary, font=\footnotesize\bfseries, inner sep=1pt},
+      bench/.style={text=tmaccent, font=\footnotesize\bfseries, inner sep=1pt},
+      hrs/.style={text=tmmuted, font=\scriptsize},
       lin/.style={->, tmprimary!60, dashed, line width=.5pt}]
     % axis: Jan 2024 -> Jan 2027, 0.32 cm per month
     \def\m{.32}
     \fill[tmtint!60] (0,-.12) rectangle (36*\m,.12);
     \foreach \y/\lab in {0/2024, 12/2025, 24/2026} {
       \draw[tmrule] (\y*\m,-.12) -- (\y*\m,.12);
-      \node[text=tmmuted, font=\scriptsize\bfseries] at (\y*\m+6*\m,0) {\lab};
+      \node[text=tmmuted, font=\footnotesize\bfseries] at (\y*\m+6*\m,0) {\lab};
     }
     \draw[tmrule] (36*\m,-.12) -- (36*\m,.12);
-    \node[anchor=east, text=tmprimary, font=\scriptsize\itshape] at (-.15,.9) {models};
-    \node[anchor=east, text=tmaccent, font=\scriptsize\itshape] at (-.15,-.9) {benchmarks};
+    \node[anchor=east, text=tmprimary, font=\footnotesize\itshape] at (-.15,.9) {models};
+    \node[anchor=east, text=tmaccent, font=\footnotesize\itshape] at (-.15,-.9) {benchmarks};
     % models (venue dates)
     \foreach \mo in {4, 11, 15, 23, 26} \draw[tmprimary!50] (\mo*\m,.12) -- (\mo*\m,.35);
     \node[model, anchor=south] (labram) at (4*\m,.4) {LaBraM};
-    \node[hrs, anchor=south] at (labram.north) {ICLR 24 $\cdot$ 2.5k\,h};
+    \node[hrs, anchor=base west] at ([xshift=1mm]labram.base east) {2.5k\,h};
     \node[model, anchor=south] (eegpt) at (11*\m,.4) {EEGPT};
-    \node[hrs, anchor=south] at (eegpt.north) {NeurIPS 24};
     \node[model, anchor=south] (cbramod) at (15*\m,.4) {CBraMod};
     \node[model, anchor=south] (neurolm) at (15*\m,.85) {NeuroLM};
-    \node[hrs, anchor=south] at (neurolm.north) {ICLR 25 $\cdot$ up to 25k\,h};
+    \node[hrs, anchor=base west] at ([xshift=1mm]neurolm.base east) {up to 25k\,h};
     \node[model, anchor=south] (csbrain) at (23*\m,.4) {CSBrain};
-    \node[model, anchor=south] (luna) at (23*\m,.8) {LUNA};
-    \node[model, anchor=south] (omni) at (23*\m,1.2) {BrainOmni};
-    \node[model, anchor=south] (reve) at (23*\m,1.6) {REVE};
-    \node[hrs, anchor=west] at (reve.east) {60k\,h};
-    \node[hrs, anchor=south] at (reve.north) {NeurIPS 25};
+    \node[model, anchor=south] (luna) at (23*\m,.85) {LUNA};
+    \node[model, anchor=south] (omni) at (23*\m,1.3) {BrainOmni};
+    \node[model, anchor=south] (reve) at (23*\m,1.75) {REVE};
+    \node[hrs, anchor=base west] at ([xshift=1mm]reve.base east) {60k\,h};
     \node[model, anchor=south west] (lumamba) at (26*\m,.4) {LuMamba};
     % lineages
-    \draw[lin] (labram.north east) to[bend left=25] (neurolm.west);
-    \draw[lin] (cbramod.east) to[bend right=15] (csbrain.west);
+    \draw[lin] (labram.north) to[bend left=25] (neurolm.west);
+    \draw[lin] (cbramod.east) -- (csbrain.west);
     \draw[lin] (luna.east) to[bend left=30] ([xshift=3mm]lumamba.north west);
-    \draw[lin] (0,1.95) -- (1.2,1.95) node[right, text=tmprimary!80, font=\tiny\itshape] {lineage};
+    \draw[lin] (0,2.1) -- (1.2,2.1) node[right, text=tmprimary!80, font=\scriptsize\itshape] {lineage};
     % independent benchmarks (arXiv or venue dates); labels end at their date
     \foreach \mo/\d/\n/\a in {19/.35/EEG-FM-Bench/north east, 23/.75/EEG-Bench/north east,
         24/1.15/EEG-FM-Compass/north east, 28/1.15/NeuralBench/north west,
@@ -71,22 +69,22 @@
     }
   \end{tikzpicture}
   \vskip3mm
-  \begin{itemize}\small
+  \begin{itemize}
     \item Until 2025, each model was ranked by its own authors, on its own protocol.
     \item From mid-2025, benchmarks by third parties re-run many models on the same tasks.
+    \item Pretraining corpora grew from 2,500\,h (LaBraM) to over \hla{60,000\,h} (REVE).
   \end{itemize}
-  \takeaway{Pretraining corpora grew from 2,500\,h (LaBraM) to over 60,000\,h (REVE).}
 \end{frame}
 
 % ---------------------------------------------------------------------------
-\begin{frame}{A shared recipe\titlecite{Kuruppu et al., 2025 \litpre}}
+\begin{frame}{A shared recipe}
   \centering
-  \begin{tikzpicture}[every node/.style={font=\scriptsize, align=center},
+  \begin{tikzpicture}[every node/.style={font=\footnotesize, align=center},
       tok/.style={draw=tmprimary!60, fill=tmprimary!12, minimum size=3.2mm, inner sep=0pt}]
     % 0. corpus
     \node[draw=tmprimary!60, fill=tmcard, rounded corners=2pt, minimum width=1.3cm,
           minimum height=1.25cm] at (-1.3,-.45) {large\\corpora\\\textbf{TUH}};
-    \node[font=\footnotesize\bfseries, text=tmink] at (-1.3,-1.65) {0. data};
+    \node[font=\small\bfseries, text=tmink] at (-1.3,-1.65) {0. data};
     \draw[litflow] (-.55,-.45) -- (-.05,-.45);
     % 1. raw EEG, cut every second
     \foreach \c in {0, 1, 2}
@@ -94,67 +92,62 @@
         (\x, {-\c*.45 + .13*sin(\x*500+\c*40) + .06*sin(\x*1300)});
     \foreach \t in {0,...,4} \draw[tmrule, dashed] (\t*.6,.3) -- (\t*.6,-1.2);
     \node[text=tmmuted] at (1.2,.5) {patches of $\sim$1\,s};
-    \node[font=\footnotesize\bfseries, text=tmink] at (1.2,-1.65) {1. patch};
+    \node[font=\small\bfseries, text=tmink] at (1.2,-1.65) {1. patch};
     \draw[litflow] (2.6,-.45) -- (3.1,-.45);
     % 2. a grid of tokens, some hidden
     \foreach \c in {0,1,2} \foreach \t in {0,...,3} \node[tok] at (3.4+\t*.42,-\c*.45) {};
     \foreach \c/\t in {0/1, 1/3, 2/0, 2/2} \node[lithid] at (3.4+\t*.42,-\c*.45) {};
     \node[text=tmmuted] at (4.03,.5) {channel $\times$ second};
-    \node[font=\footnotesize\bfseries, text=tmink] at (4.03,-1.65) {2. mask};
+    \node[font=\small\bfseries, text=tmink] at (4.03,-1.65) {2. mask};
     \draw[litflow] (4.85,-.45) -- (5.35,-.45);
     % 3. the transformer
     \node[draw=tmprimary, fill=tmprimary!10, rounded corners=2pt, minimum width=1.6cm,
-          minimum height=1.25cm, font=\footnotesize] at (6.25,-.45) {transformer};
+          minimum height=1.25cm, font=\small] at (6.25,-.45) {transformer};
     \node[text=tmmuted] at (6.25,.5) {any montage};
-    \node[font=\footnotesize\bfseries, text=tmink] at (6.25,-1.65) {3. encode};
+    \node[font=\small\bfseries, text=tmink] at (6.25,-1.65) {3. encode};
     \draw[litflow] (7.15,-.45) -- (7.65,-.45);
     % 4. the hidden tokens predicted
     \foreach \c in {0,1,2} \foreach \t in {0,...,3} \node[tok] at (7.95+\t*.42,-\c*.45) {};
-    \foreach \c/\t in {0/1, 1/3, 2/0, 2/2} \node[litrec] at (7.95+\t*.42,-\c*.45) {\tiny ?};
+    \foreach \c/\t in {0/1, 1/3, 2/0, 2/2} \node[litrec] at (7.95+\t*.42,-\c*.45) {\scriptsize ?};
     \node[text=tmmuted] at (8.58,.5) {predict hidden};
-    \node[font=\footnotesize\bfseries, text=tmink] at (8.58,-1.65) {4. reconstruct};
+    \node[font=\small\bfseries, text=tmink] at (8.58,-1.65) {4. reconstruct};
     \draw[litflow] (9.5,-.45) -- (10,-.45);
     % 5. adapt
     \node[draw=tmaccent, fill=tmaccent!10, rounded corners=2pt, minimum width=1.5cm,
           minimum height=1.25cm] at (10.8,-.45) {linear probe\\or\\fine-tune};
-    \node[font=\footnotesize\bfseries, text=tmink] at (10.8,-1.65) {5. evaluate};
+    \node[font=\small\bfseries, text=tmink] at (10.8,-1.65) {5. evaluate};
   \end{tikzpicture}
   \vskip4mm
-  \begin{itemize}\small
+  \begin{itemize}
     \item Most early EEG FMs: a transformer trained to reconstruct masked patches.
     \item TUH, a US hospital archive, is the most used pretraining corpus.
-    \item Borrowed from vision (BEiT, MAE) and passed down lineages,
-      \hla{not chosen by controlled comparisons}.
+    \item Borrowed from vision (MAE) and passed from paper to paper,
+      \hla{rarely tested} in controlled comparisons.
   \end{itemize}
-  \takeaway{A shared recipe, inherited more than tested.}
 \end{frame}
 
 % ---------------------------------------------------------------------------
 \begin{frame}{Handling any montage}
   \centering
-  \begin{tikzpicture}[every node/.style={font=\scriptsize, align=center}]
+  \begin{tikzpicture}[every node/.style={font=\footnotesize, align=center}]
     \foreach \i/\name/\venue/\code in {
         0/LaBraM/ICLR 24/{a learned vector\\per electrode \emph{name}},
         1/CBraMod/ICLR 25/{a convolution over\\neighbouring rows},
         2/REVE/NeurIPS 25/{a Fourier code\\of $(x, y, z, t)$},
-        3/LUNA/NeurIPS 25/{learned queries\\to a fixed latent},
-        4/BrainOmni/NeurIPS 25/{encodes position,\\orientation, type}} {
-      \begin{scope}[xshift=\i*2.85cm]
+        3/BrainOmni/NeurIPS 25/{encodes position,\\orientation, type}} {
+      \begin{scope}[xshift=\i*3.8cm]
         \pic at (0,0) {litgrid};
-        \node[font=\small\bfseries, text=tmprimary] at (.48,.62) {\name};
-        \node[text=tmmuted, font=\tiny] at (.48,.3) {\venue};
+        \node[font=\normalsize\bfseries, text=tmprimary] at (.48,.62) {\name};
+        \node[text=tmmuted, font=\scriptsize] at (.48,.3) {\venue};
         \node[text=tmink] at (.48,-1.2) {\code};
       \end{scope}
     }
     % LaBraM: a lookup per row
     \foreach \c in {0,1,2} \node[draw=tmaccent, fill=tmaccent!25, minimum size=2mm, inner sep=0pt] at (-.32,-\c*.32) {};
     % CBraMod: a conv window
-    \draw[tmaccent, line width=.8pt] (2.85-.16,.16) rectangle (2.85+.48,-.8);
+    \draw[tmaccent, line width=.8pt] (3.8-.16,.16) rectangle (3.8+.48,-.8);
     % REVE: coordinates
-    \foreach \c in {0,1,2} \node[font=\tiny, text=tmaccent, anchor=east] at (5.7-.14,-\c*.32) {$xyz$};
-    % LUNA: compress to two queries
-    \foreach \q in {0,1} \node[draw=tmaccent, fill=tmaccent!35, minimum size=2.6mm, inner sep=0pt] at (8.55+1.35,-.16-\q*.32) {};
-    \draw[->, tmaccent, line width=.6pt] (8.55+1.08,-.32) -- (8.55+1.2,-.32);
+    \foreach \c in {0,1,2} \node[font=\scriptsize, text=tmaccent, anchor=east] at (7.6-.14,-\c*.32) {$xyz$};
     % BrainOmni: sensor icons
     \foreach \c in {0,1,2} \node[circle, draw=tmaccent, fill=tmaccent!25, inner sep=1.1pt] at (11.4-.3,-\c*.32) {};
     % flexibility arrow
@@ -162,17 +155,18 @@
     \node[text=tmmuted, fill=tmpaper] at (6.3,-1.95) {from a lookup table to a function of the sensor};
   \end{tikzpicture}
   \vskip3mm
-  \begin{itemize}\small
-    \item Each paper calls its predecessor too rigid, and shows it on its own tasks.
-    \item \hla{No comparison of these mechanisms at equal data and budget.}
+  \begin{itemize}
+    \item LaBraM looks up a vector for each electrode name, so an unknown name has no code.
+    \item CBraMod computes a row's code from the rows listed next to it in the input.
+    \item REVE computes the code from the 3D position, so close electrodes get close codes.
+    \item BrainOmni also encodes sensor orientation and type, so EEG and MEG share one model.
   \end{itemize}
-  \takeaway{Consensus on the goal (any montage), not on the mechanism.}
 \end{frame}
 
 % ---------------------------------------------------------------------------
 \begin{frame}{Spatial and temporal attention}
   \centering
-  \begin{tikzpicture}[every node/.style={font=\scriptsize, align=center},
+  \begin{tikzpicture}[every node/.style={font=\footnotesize, align=center},
       t/.style={draw=tmprimary!50, fill=tmcard, minimum size=3mm, inner sep=0pt},
       s/.style={draw=tmprimary!60, fill=tmprimary!30, minimum size=3mm, inner sep=0pt},
       me/.style={draw=tmink, fill=tmink, minimum size=3mm, inner sep=0pt}]
@@ -181,7 +175,7 @@
                                2/Sparse by region/CSBrain, 3/{Space, then time}/{EEGPT, LUNA}} {
       \begin{scope}[xshift=\i*3.5cm]
         \foreach \c in {0,...,3} \foreach \tt in {0,...,5} \node[t] at (\tt*\g,-\c*\g) {};
-        \node[font=\small\bfseries, text=tmprimary] at (2.5*\g,.75) {\name};
+        \node[font=\normalsize\bfseries, text=tmprimary] at (2.5*\g,.75) {\name};
         \node[text=tmmuted] at (2.5*\g,.38) {\who};
       \end{scope}
     }
@@ -207,47 +201,48 @@
     \node[text=tmmuted] at (0.9,-1.75) {time $\to$, rows = electrodes};
   \end{tikzpicture}
   \vskip3mm
-  \begin{itemize}\small
-    \item OmniEEG-Bench \litpre: criss-cross models rank better, but differ in everything else.
-    \item EEG-FM-Bench \litpre: CSBrain collapses when trained from scratch.
-    \item Mamba variants (FEMBA, EEGMamba, LuMamba) aim at cost, not accuracy.
+  \begin{itemize}
+    \item In full attention every token sees all $C \cdot T$ tokens, already 660 for 22 channels over 30\,s.
+    \item In criss-cross attention, half of the heads look along time and half across electrodes.
+    \item Sparse attention stays within neighbouring electrodes and short time windows.
+    \item Space-then-time models summarise each second's channels into a few latents, then attend over time.
   \end{itemize}
-  \takeaway{Factorizing is cheaper; whether it is better is untested.}
 \end{frame}
 
 % ---------------------------------------------------------------------------
 \begin{frame}{Pretraining objectives}
   \centering
-  \begin{tikzpicture}[every node/.style={font=\scriptsize, align=left},
+  \begin{tikzpicture}[every node/.style={font=\footnotesize, align=left},
       tgt/.style={draw=tmprimary!60, fill=tmcard, rounded corners=2pt, minimum width=3.3cm,
-        minimum height=8mm, text width=3.1cm, align=left},
-      ev/.style={anchor=west, text width=6.6cm, align=left, text=tmink}]
+        minimum height=8mm, text width=3.7cm, align=left},
+      ev/.style={anchor=west, text width=7.6cm, align=left, text=tmink}]
     \node[lithid, minimum size=6mm] (m) at (0,-1.65) {};
     \node[text=tmmuted, align=center, anchor=north] at (m.south) {masked\\token};
     \foreach \y/\n/\name/\who/\evid in {
-        0/raw/{\textbf{Raw waveform}}/{CBraMod, REVE, LUNA}/{LaBraM ablation: slightly better on TUAB (abnormal EEG)},
-        1/vq/{\textbf{Discrete codes} (VQ)}/{LaBraM, NeuroLM, BrainOmni}/{LaBraM ablation: helps on TUEV (events)},
-        2/bp/{\textbf{Band power}}/{SpecBraM \litpre}/{Linear probe, sleep: \hl{0.79} vs 0.77 for raw (ISRUC);
-           hand-made spectral features: 0.76. Gone in motor imagery.},
-        3/lat/{\textbf{Latent} (JEPA-like)}/{EEGPT}/{Same best mask as MAE ($\approx$2\,s, 9\,cm), but
-           $\approx$2.4$\times$ more sensitive to it \muted{(Guetschel et al. \litpre)}}} {
-      \node[tgt] (\n) at (3.2,-\y*1.1) {\name\\[-1pt]{\color{tmmuted}\tiny\who}};
+        0/raw/{\textbf{Raw waveform}}/{CBraMod, REVE, LUNA}/{predict the samples of the hidden patch,
+           mean squared error},
+        1/vq/{\textbf{Discrete codes} (VQ)}/{LaBraM, NeuroLM, BrainOmni}/{a tokenizer maps each patch to one of $K$
+           learned codes; classify the code of the hidden patch},
+        2/bp/{\textbf{Band power}}/{SpecBraM \litpre}/{predict the power of the hidden patch
+           per frequency band},
+        3/lat/{\textbf{Latent} (JEPA-like)}/{EEGPT}/{a second encoder, a slow copy of the first, embeds
+           the full input; predict that embedding}} {
+      \node[tgt] (\n) at (3.0,-\y*1.1) {\name\\[-1pt]{\color{tmmuted}\scriptsize\who}};
       \draw[litflow] (m.east) -- (\n.west);
       \node[ev] at (5.05,-\y*1.1) {\evid};
     }
   \end{tikzpicture}
   \vskip2mm
-  \begin{itemize}\small
-    \item EEG-FM-Bench \litpre: reconstruction gradients are weakly, even negatively,
-      aligned with classification ones.
+  \begin{itemize}
+    \item All four use the same masking and transformer, and only the target of a hidden patch changes.
+    \item With VQ the tokenizer only builds the targets, and downstream the transformer reads the raw signal.
   \end{itemize}
-  \takeaway{The best target changes with the task family; no study compares all four.}
 \end{frame}
 
 % ---------------------------------------------------------------------------
 \begin{frame}{Model scaling}
   \centering
-  \begin{tikzpicture}[every node/.style={font=\scriptsize, align=center}]
+  \begin{tikzpicture}[every node/.style={font=\footnotesize, align=center}]
     % log axis, 1e5 -> 1e10 parameters, 2.45 cm per decade
     \def\d{2.45}
     \draw[->, tmrule, line width=.8pt] (0,0) -- (5*\d+.3,0);
@@ -267,80 +262,79 @@
       \node[circle, fill=\col, inner sep=2pt] at ({(\x-5)*\d},0) {};
       \ifnum\up=1
         \draw[\col!60] ({(\x-5)*\d},.1) -- ({(\x-5)*\d},.5);
-        \node[anchor=south, text=\col, font=\scriptsize\bfseries] (lab) at ({(\x-5)*\d},.5) {\n};
+        \node[anchor=south, text=\col, font=\footnotesize\bfseries] (lab) at ({(\x-5)*\d},.5) {\n};
         \node[anchor=south, text=tmink] at (lab.north) {\note};
       \else
         \draw[\col!60] ({(\x-5)*\d},-.45) -- ({(\x-5)*\d},-.75);
-        \node[anchor=north, text=\col, font=\scriptsize\bfseries] (lab) at ({(\x-5)*\d},-.75) {\n};
+        \node[anchor=north, text=\col, font=\footnotesize\bfseries] (lab) at ({(\x-5)*\d},-.75) {\n};
         \node[anchor=north, text=tmink] at (lab.south) {\note};
       \fi
     }
   \end{tikzpicture}
   \vskip1mm
-  \begin{itemize}\small
-    \item Within a paper, more data helps; CSBrain plateaus beyond $\sim$5,000\,h.
-    \item OmniEEG-Bench \litpre: publication year predicts rank best ($\rho=-0.40$), hours do not.
-    \item iEEG, DIVER-1 \litpre: data-limited, unique recordings matter more than parameters.
+  \begin{itemize}
+    % \item Within a paper, more data helps; CSBrain plateaus beyond $\sim$5,000\,h.
+    \item OmniEEG-Bench \litpre: rank follows publication year ($\rho=-0.40$), not hours.
+    % \item DIVER-1 \litpre, intracranial: distinct recordings help more than parameters.
+    \item Size, data and year are confounded, so there is \hla{no scaling law} for scalp EEG yet.
   \end{itemize}
-  \takeaway{Size, data and year are confounded: no scaling law for scalp EEG yet.}
 \end{frame}
 
 % ---------------------------------------------------------------------------
-\begin{frame}{Benchmarks}
-  \begin{columns}[T]
-    \column{.42\textwidth}
-    \centering
-    \begin{tikzpicture}[every node/.style={font=\scriptsize},
-        r/.style={draw=tmprimary!50, fill=tmcard, rounded corners=1.5pt, minimum width=1.6cm,
-          minimum height=5mm, inner sep=1pt}]
-      \node[font=\scriptsize\bfseries, text=tmprimary] at (0,.55) {linear probe};
-      \node[font=\scriptsize\bfseries, text=tmprimary] at (3,.55) {fine-tuning};
-      \foreach \k/\a/\b in {1/BrainOmni/CBraMod, 2/CBraMod/LaBraM, 3/REVE/FEMBA} {
-        \node[text=tmmuted, anchor=east] at (-.9,-\k*.6+.6) {\#\k};
-        \node[r] (l\k) at (0,-\k*.6+.6) {\a};
-        \node[r] (f\k) at (3,-\k*.6+.6) {\b};
-      }
-      \node[r, draw=tmaccent, fill=tmaccent!15] at (l2) {CBraMod};
-      \node[r, draw=tmaccent, fill=tmaccent!15] at (f1) {CBraMod};
-      \draw[tmaccent, line width=1pt, ->] (l2.east) -- (f1.west);
-      \node[text=tmmuted, align=center] at (1.5,-1.75) {OmniEEG-Bench top 3 \litpre};
-      % FMs that beat EEGConformer
-      \node[anchor=west, text=tmink] at (-1.25,-2.45) {FMs beating EEGConformer:};
-      \foreach \p/\n/\y in {LP/5/-2.9, FT/7/-3.3} {
-        \node[anchor=west, text=tmmuted] at (-1.25,\y) {\p};
-        \foreach \i in {1,...,\n} \node[circle, fill=tmprimary, inner sep=1.8pt] at (-.75+\i*.3,\y) {};
-      }
-    \end{tikzpicture}
-    \column{.54\textwidth}
-    \begin{itemize}\small
-      \item NeuralBench \litpre, 36 tasks: FMs beat specialists \hla{only marginally}.
-      \item Cross-subject motor imagery, P300: often near a trivial baseline.
-      \item Each paper had its own protocol; full fine-tuning wins (EEG-FM-Bench \litpre).
-    \end{itemize}
-  \end{columns}
-  \takeaway{Pretrained weights seem to serve as an initialization more than as features.}
-\end{frame}
+% \begin{frame}{Benchmarks}
+%   \begin{columns}[T]
+%     \column{.42\textwidth}
+%     \centering
+%     \begin{tikzpicture}[every node/.style={font=\footnotesize},
+%         r/.style={draw=tmprimary!50, fill=tmcard, rounded corners=1.5pt, minimum width=1.6cm,
+%           minimum height=5mm, inner sep=1pt}]
+%       \node[font=\footnotesize\bfseries, text=tmprimary] at (0,.55) {linear probe};
+%       \node[font=\footnotesize\bfseries, text=tmprimary] at (3,.55) {fine-tuning};
+%       \foreach \k/\a/\b in {1/BrainOmni/CBraMod, 2/CBraMod/LaBraM, 3/REVE/FEMBA} {
+%         \node[text=tmmuted, anchor=east] at (-.9,-\k*.6+.6) {\#\k};
+%         \node[r] (l\k) at (0,-\k*.6+.6) {\a};
+%         \node[r] (f\k) at (3,-\k*.6+.6) {\b};
+%       }
+%       \node[r, draw=tmaccent, fill=tmaccent!15] at (l2) {CBraMod};
+%       \node[r, draw=tmaccent, fill=tmaccent!15] at (f1) {CBraMod};
+%       \draw[tmaccent, line width=1pt, ->] (l2.east) -- (f1.west);
+%       \node[text=tmmuted, align=center] at (1.5,-1.75) {OmniEEG-Bench top 3 \litpre};
+%       % FMs that beat EEGConformer
+%       \node[anchor=west, text=tmink] at (-1.25,-2.45) {FMs beating EEGConformer:};
+%       \foreach \p/\n/\y in {LP/5/-2.9, FT/7/-3.3} {
+%         \node[anchor=west, text=tmmuted] at (-1.25,\y) {\p};
+%         \foreach \i in {1,...,\n} \node[circle, fill=tmprimary, inner sep=1.8pt] at (-.75+\i*.3,\y) {};
+%       }
+%     \end{tikzpicture}
+%     \column{.54\textwidth}
+%     \begin{itemize}
+%       \item NeuralBench \litpre, 36 tasks: FMs beat specialists by a \hla{small margin}.
+%       \item On cross-subject motor imagery and P300, FMs are often close to a trivial baseline.
+%       \item Full fine-tuning beats linear probing (EEG-FM-Bench \litpre): the weights help most as an \hl{initialization}.
+%     \end{itemize}
+%   \end{columns}
+% \end{frame}
 
 % ---------------------------------------------------------------------------
 \begin{frame}{Open questions}
   \centering
-  \begin{tikzpicture}[every node/.style={font=\scriptsize}]
-    \node[font=\small\bfseries, text=tmprimary] at (0,.6) {converged};
-    \node[font=\small\bfseries, text=tmaccent] at (4.1,.6) {open};
-    \node[font=\small\bfseries, text=tmink] at (8.9,.6) {what we test next};
-    \foreach \k/\t in {0/{$\sim$1\,s patches}, 1/transformer, 2/masked pretraining,
-                       3/{large corpora (TUH)}, 4/any montage, 5/{probe / fine-tune}}
-      \node[litok, minimum width=2.6cm] at (0,-\k*.62) {\checkmark\ \t};
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[font=\normalsize\bfseries, text=tmprimary] at (0,.6) {converged};
+    \node[font=\normalsize\bfseries, text=tmaccent] at (4.3,.6) {open};
+    \node[font=\normalsize\bfseries, text=tmink] at (8.9,.6) {what we test next};
+    \foreach \k/\t in {0/{$\sim$1\,s patches}, 1/masked pretraining,
+                       2/{large corpora (TUH)}, 3/any montage}
+      \node[litok, minimum width=3.1cm] at (0,-\k*.95-.32) {\checkmark\ \t};
     \foreach \k/\n/\t in {0/o1/spatial encoding, 1/o2/attention pattern, 2/o3/evaluation protocol,
                           3/o4/pretraining target, 4/o5/scaling and data}
-      \node[litopen, minimum width=2.8cm] (\n) at (4.1,-\k*.62-.3) {? \t};
+      \node[litopen, minimum width=3.3cm] (\n) at (4.3,-\k*.72-.3) {? \t};
     \foreach \k/\n/\t in {0/q1/{Does the spatial mechanism help?},
                           1/q2/{Which layer should we read?},
                           2/q3/{How many labels are needed?},
                           3/q4/{Is an EEG FM better than a generic TSFM?}}
-      \node[litq] (\n) at (8.9,-\k*.85-.15) {\t};
+      \node[litq] (\n) at (8.9,-\k*1.0-.24) {\t};
     \foreach \a/\b in {o1/q1, o2/q1, o3/q2, o3/q3, o4/q4, o5/q4}
       \draw[->, tmrule, line width=.7pt] (\a.east) -- (\b.west);
   \end{tikzpicture}
-  \takeaway{Next: these questions on real tasks, with the models we just saw.}
+  \takeaway{Next, we test these questions on real tasks with three of these models.}
 \end{frame}

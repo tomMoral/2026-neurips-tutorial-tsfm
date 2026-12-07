@@ -1,4 +1,4 @@
-"""Data, models and metrics shared by the TSFM forecasting notebooks.
+"""Data, models and metrics shared by the TSFM notebooks.
 
 Every model has the same interface::
 
@@ -193,6 +193,14 @@ def load_sleep_data(n_subjects=1, subjects=None):
         subject.append(np.full(len(y_night), subj))
 
     return np.concatenate(X), np.concatenate(y), np.concatenate(subject)
+
+
+def sleep_ages():
+    """Age of each subject of Sleep Physionet (Sleep Cassette), ``{subject: age}``, from MNE's table of records."""
+    from mne.datasets.sleep_physionet import _utils
+
+    records = pd.read_csv(_utils.AGE_SLEEP_RECORDS)
+    return records.groupby("subject").age.first().to_dict()
 
 
 BNCI_URL = "http://bnci-horizon-2020.eu/database/data-sets/001-2014"
@@ -393,18 +401,23 @@ def cmmn(X, domain, reference, filter_size=128):
     return X_mapped
 
 
-def train_classifier(model, X, y, n_epochs=10, batch_size=64, lr=1e-3, seed=0):
-    """Train a torch classifier on ``X`` ``(n, n_chans, n_times)`` with a class-weighted loss."""
+def train_classifier(model, X, y, n_epochs=10, batch_size=64, lr=1e-3, seed=0, n_classes=None):
+    """Train a torch classifier on ``X`` ``(n, n_chans, n_times)`` with a class-weighted loss.
+
+    ``n_classes`` defaults to ``y.max() + 1``: give it when a class may be missing from ``y``.
+    """
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     X, y = torch.as_tensor(X, dtype=torch.float32), torch.as_tensor(y)
-    counts = torch.bincount(y).float()
+    counts = torch.bincount(y, minlength=n_classes or 0).float().clamp(min=1)
     loss_fn = torch.nn.CrossEntropyLoss(weight=(len(y) / (len(counts) * counts)).to(DEVICE))
     params = model.parameter_groups(lr) if hasattr(model, "parameter_groups") else model.parameters()
     optimizer = torch.optim.AdamW(params, lr=lr)
     model.to(DEVICE).train()
-    # NNPACK, the default CPU convolution of some builds, is 10 times slower on EEGNet
-    with torch.backends.nnpack.flags(enabled=False):
+    # NNPACK, the default CPU convolution of some builds, is 10 times slower on EEGNet.
+    # Deterministic convolutions on the GPU, so that a second run gives the same model.
+    with torch.backends.nnpack.flags(enabled=False), \
+            torch.backends.cudnn.flags(enabled=True, benchmark=False, deterministic=True):
         for _ in range(n_epochs):
             for batch in np.array_split(rng.permutation(len(y)), max(1, len(y) // batch_size)):
                 optimizer.zero_grad()
@@ -422,109 +435,251 @@ def predict_classifier(model, X, batch_size=512):
     return torch.cat(logits).argmax(1).numpy()
 
 
+def euclidean_alignment(X, groups, reg=1e-6):
+    """Euclidean alignment (He and Wu, 2019) of ``X`` ``(n, n_chans, n_times)``, one group at a time.
+
+    The trials of each group (a subject, a session) are whitened by their mean spatial
+    covariance, so that every group has the identity as mean covariance. It needs no
+    label, so it also applies to a test subject. The aligned signals are multiplied by
+    the overall standard deviation of ``X``, to stay in µV-like units for the models
+    that expect µV.
+    """
+    X = np.asarray(X, dtype=np.float32)
+    out = np.empty_like(X)
+    for g in np.unique(groups):
+        m = groups == g
+        R = np.einsum("nct,ndt->cd", X[m], X[m]) / (m.sum() * X.shape[-1])
+        R = R + reg * np.trace(R) / len(R) * np.eye(len(R))
+        w, V = np.linalg.eigh(R)
+        out[m] = np.einsum("cd,ndt->nct", (V / np.sqrt(w)) @ V.T, X[m])
+    return out * X.std()
+
+
+def logistic_path(X_train, y_train, X_evals, Cs=(1e-3, 1e-2, 1e-1, 1.0), max_iter=300):
+    """Logistic regressions on standardised features, one per ``C``, on ``DEVICE``.
+
+    The same objective as scikit-learn's ``LogisticRegression(C=C)`` after a ``StandardScaler``,
+    fit with L-BFGS in torch, from the strongest to the weakest regularisation, each fit
+    starting from the previous one. Much faster than scikit-learn for many fits on thousands
+    of features, as when probing every block. Returns ``preds[i][j]``, the predicted classes
+    of ``X_evals[j]`` with ``Cs[i]``.
+    """
+    X = torch.as_tensor(np.asarray(X_train, dtype=np.float32), device=DEVICE)
+    mean, std = X.mean(0), X.std(0) + 1e-6
+    X = (X - mean) / std
+    evals = [(torch.as_tensor(np.asarray(E, dtype=np.float32), device=DEVICE) - mean) / std for E in X_evals]
+    y = torch.as_tensor(np.asarray(y_train), device=DEVICE)
+    n, n_classes = len(y), int(y.max()) + 1
+    W = torch.zeros(X.shape[1], n_classes, device=DEVICE, requires_grad=True)
+    b = torch.zeros(n_classes, device=DEVICE, requires_grad=True)
+    preds = []
+    for C in Cs:
+        # sklearn's loss divided by C n; with two classes, sklearn has a single weight vector
+        penalty = (2 if n_classes == 2 else 1) / (C * n)
+        opt = torch.optim.LBFGS([W, b], max_iter=max_iter, tolerance_grad=1e-7, tolerance_change=1e-10,
+                                history_size=20, line_search_fn="strong_wolfe")
+
+        def closure():
+            opt.zero_grad()
+            loss = torch.nn.functional.cross_entropy(X @ W + b, y) + 0.5 * penalty * (W ** 2).sum()
+            loss.backward()
+            return loss
+
+        opt.step(closure)
+        with torch.no_grad():
+            preds.append([(E @ W + b).argmax(1).cpu().numpy() for E in evals])
+    return preds
+
+
+def _to_200(X, sfreq):
+    """Resample ``X`` to 200 Hz, the sampling rate of the EEG foundation models."""
+    from math import gcd
+
+    from scipy.signal import resample_poly
+
+    if sfreq == 200:
+        return np.asarray(X, dtype=np.float32)
+    g = gcd(200, int(sfreq))
+    return resample_poly(X, 200 // g, int(sfreq) // g, axis=-1).astype(np.float32)
+
+
+def _readout(tokens, per_channel):
+    """``tokens`` ``(n, [n_blocks,] n_chans, dim)``: flattened per electrode, or averaged over them."""
+    return tokens.reshape(*tokens.shape[:-2], -1) if per_channel else tokens.mean(-2)
+
+
 @torch.no_grad()
-def labram_embed(X, sfreq, ch_names, window_seconds=10, batch_size=256):
+def _electrode_tokens(forward, X, ch_names, single_channel, layers, batch_size):
+    """Run ``forward(x, ch_names)`` on batches of ``X``, and stack its outputs.
+
+    ``forward`` returns the tokens of each electrode averaged over time, ``(b, c, dim)``, or
+    with ``layers`` those of every block, ``(b, n_blocks + 1, c, dim)``. With ``single_channel``,
+    each electrode goes through the model alone, and its tokens are put back in place.
+    """
+    X = torch.as_tensor(X, dtype=torch.float32)
+    groups = [[i] for i in range(X.shape[1])] if single_channel else [list(range(X.shape[1]))]
+    out = []
+    for i in range(0, len(X), batch_size):
+        x = X[i:i + batch_size].to(DEVICE)
+        parts = [forward(x[:, idx], [ch_names[j] for j in idx] if ch_names else None) for idx in groups]
+        tokens = torch.cat(parts, dim=-2).float().cpu()
+        out.append(tokens.half() if layers else tokens)  # every block: float16, to save memory
+    return torch.cat(out).numpy()
+
+
+def _block_outputs(blocks, run):
+    """Run ``run()`` and collect the input of the first block and the output of every block."""
+    outs = []
+    hooks = [b.register_forward_hook(lambda m, i, o: outs.append(o)) for b in blocks]
+    hooks.append(blocks[0].register_forward_pre_hook(lambda m, i: outs.insert(0, i[0])))
+    try:
+        run()
+    finally:
+        for h in hooks:
+            h.remove()
+    return outs
+
+
+EMBED_OPTIONS = """
+    ``per_channel=False``: the tokens of each electrode, averaged over time, are kept apart
+    and flattened, ``(n, n_chans * dim)``, instead of averaged over the electrodes too, ``(n, dim)``.
+    ``single_channel=True``: each electrode goes through the model alone, with its own name,
+    after the same scaling as the whole epoch (no attention across electrodes); implies ``per_channel``.
+    ``layers=True``: the features after every transformer block, ``(n, n_blocks + 1, ...)`` in float16,
+    index 0 being the input of the first block (the patch and position embeddings).
+"""
+
+
+def labram_embed(X, sfreq, ch_names, window_seconds=10, per_channel=False, single_channel=False,
+                 layers=False, batch_size=256):
     """Frozen LaBraM features of each epoch of ``X`` ``(n, n_chans, n_times)``, in µV.
 
     LaBraM expects 200 Hz, signals in units of 100 µV, and at most 16 patches
     of 1 s per channel. Each epoch is cut into windows of ``window_seconds``
     (whole seconds, at most the epoch), and the features of its windows are averaged.
+    The features are the mean of the output tokens, 200 numbers.
     """
-    from math import gcd
-
     from braindecode.models import Labram
-    from scipy.signal import resample_poly
 
     model = Labram.from_pretrained("braindecode/labram-pretrained").to(DEVICE).eval()
-    g = gcd(200, int(sfreq))
-    X = resample_poly(X, 200 // g, int(sfreq) // g, axis=-1) / 100
+    X = _to_200(X, sfreq) / 100
     n, n_chans, n_times = X.shape
     size = min(window_seconds, n_times // 200) * 200
     n_windows = n_times // size
     windows = X[..., :n_windows * size].reshape(n, n_chans, n_windows, size).transpose(0, 2, 1, 3)
-    windows = torch.as_tensor(windows.reshape(-1, n_chans, size), dtype=torch.float32)
-    features = [
-        model(windows[i:i + batch_size].to(DEVICE), ch_names=ch_names, return_features=True)["embedding"].cpu()
-        for i in range(0, len(windows), batch_size)
-    ]
-    return torch.cat(features).numpy().reshape(n, n_windows, -1).mean(1)
+
+    def forward(x, chs):
+        run = lambda: model(x, ch_names=chs, return_features=True)  # noqa: E731
+        if not layers:
+            return run()["tokens"].mean(2)
+        # The class token first, then the patches of each electrode
+        outs = _block_outputs(model.blocks, run)
+        return torch.stack([o[:, 1:].unflatten(1, [x.shape[1], -1]).mean(2) for o in outs], 1)
+
+    tokens = _electrode_tokens(forward, windows.reshape(n * n_windows, n_chans, size), list(ch_names),
+                               single_channel, layers, batch_size)
+    tokens = tokens.reshape(n, n_windows, *tokens.shape[1:]).mean(1, dtype=np.float32)
+    return _readout(tokens.astype(np.float16) if layers else tokens, per_channel or single_channel)
 
 
-@torch.no_grad()
-def cbramod_embed(X, sfreq, per_channel=False, batch_size=64):
+def cbramod_embed(X, sfreq, per_channel=False, single_channel=False, layers=False, batch_size=64):
     """Frozen CBraMod features of each epoch of ``X`` ``(n, n_chans, n_times)``, in µV.
 
     CBraMod expects 200 Hz and signals in units of 100 µV, as in its pretraining
     on TUEG (30 s segments). It cuts each channel into patches of 1 s, and its
     positional encoding is a convolution over the channels and the patches: it
     takes no electrode names. The features are the mean of the output tokens
-    over the channels and the patches, 200 numbers. With ``per_channel=True``,
-    the mean over the patches only, 200 numbers per channel, concatenated.
+    over the channels and the patches, 200 numbers.
     """
-    from math import gcd
-
     from braindecode.models import CBraMod
-    from scipy.signal import resample_poly
 
-    g = gcd(200, int(sfreq))
-    X = resample_poly(X, 200 // g, int(sfreq) // g, axis=-1) / 100
-    X = torch.as_tensor(X[..., :X.shape[-1] // 200 * 200], dtype=torch.float32)
+    X = _to_200(X, sfreq) / 100
+    X = X[..., :X.shape[-1] // 200 * 200]
     model = CBraMod.from_pretrained("braindecode/cbramod-pretrained").to(DEVICE).eval()
-    features = [
-        model(X[i:i + batch_size].to(DEVICE), return_features=True)["features"].mean(2).cpu()
-        for i in range(0, len(X), batch_size)
-    ]
-    features = torch.cat(features).numpy()  # (n, n_chans, 200)
-    return features.reshape(len(X), -1) if per_channel else features.mean(1)
+
+    def forward(x, chs):
+        run = lambda: model(x, return_features=True)  # noqa: E731
+        if not layers:
+            return run()["features"].mean(2)
+        return torch.stack([o.mean(2) for o in _block_outputs(model.encoder.layers, run)], 1)
+
+    tokens = _electrode_tokens(forward, X, None, single_channel, layers, batch_size)
+    return _readout(tokens, per_channel or single_channel)
 
 
-@torch.no_grad()
-def reve_embed(X, sfreq, ch_names, batch_size=64):
+def reve_embed(X, sfreq, ch_names, per_channel=False, single_channel=False, layers=False, batch_size=64):
     """Frozen REVE-Base features of each epoch of ``X`` ``(n, n_chans, n_times)``.
 
-    REVE expects 200 Hz, and each channel z-scored then clipped at 15 standard
-    deviations, as in its pretraining. It places the electrodes from their
-    names, and takes the whole epoch at once. The features are the mean of
-    the output tokens, 512 numbers. Weights under the REVE Responsible Use License.
+    REVE expects 200 Hz, and each epoch z-scored over its channels and time together,
+    then clipped at 15 standard deviations, as in its pretraining: the absolute
+    amplitude is lost, the relative amplitude of the electrodes is kept. It places the
+    electrodes from their names (3D positions), and takes the whole epoch at once.
+    The features are the mean of the output tokens, 512 numbers.
+    Weights under the REVE Responsible Use License.
     """
-    from math import gcd
-
     from braindecode.models import REVE
-    from scipy.signal import resample_poly
 
-    g = gcd(200, int(sfreq))
-    X = resample_poly(X, 200 // g, int(sfreq) // g, axis=-1)
-    X = (X - X.mean(-1, keepdims=True)) / (X.std(-1, keepdims=True) + 1e-8)
-    X = torch.as_tensor(np.clip(X, -15, 15), dtype=torch.float32)
+    X = _to_200(X, sfreq)
+    X = (X - X.mean((1, 2), keepdims=True)) / (X.std((1, 2), keepdims=True) + 1e-8)
+    X = np.clip(X, -15, 15)
     model = REVE.from_pretrained(
         "brain-bzh/reve-base", n_outputs=2, n_times=X.shape[-1], sfreq=200,
         chs_info=[{"ch_name": c} for c in ch_names], on_non_divisible="pad",
     ).to(DEVICE).eval()
-    features = [
-        model(X[i:i + batch_size].to(DEVICE), return_features=True)["embedding"].cpu()
-        for i in range(0, len(X), batch_size)
-    ]
-    return torch.cat(features).numpy()
+
+    def forward(x, chs):
+        pos = model.get_positions(chs).to(DEVICE)[None].expand(len(x), -1, -1)
+        if not layers:
+            return model(x, pos=pos, return_features=True)["features"].mean(2)
+        outs = model(x, pos=pos, return_output=True)  # the input of the first block, then every block
+        return torch.stack([o.unflatten(1, [x.shape[1], -1]).mean(2) for o in outs], 1)
+
+    tokens = _electrode_tokens(forward, X, list(ch_names), single_channel, layers, batch_size)
+    return _readout(tokens, per_channel or single_channel)
+
+
+for _embed in (labram_embed, cbramod_embed, reve_embed):
+    _embed.__doc__ += EMBED_OPTIONS
 
 
 @torch.no_grad()
-def mantis_embed(X, n_times=512, batch_size=256):
+def mantis_embed(X, n_times=512, layers=False, batch_size=256):
     """Frozen MantisV2 features of each epoch of ``X`` ``(n, n_chans, n_times)``.
 
     Mantis is univariate and takes series of 512 points: each channel is
     resampled to ``n_times`` points and embedded on its own, and the features of
     the channels are concatenated. As advised for zero-shot features, we read
     the 3rd transformer layer, its class token and mean token together.
+    With ``layers=True``, the same features after every one of its 6 blocks,
+    ``(n, 7, n_chans * 512)`` in float16, index 0 being the input of the first block.
     """
     from mantis.architecture import MantisV2
     from mantis.trainer import MantisTrainer
     from scipy.signal import resample
 
-    network = MantisV2(device=DEVICE, return_transf_layer=2, output_token="combined")
-    network = network.from_pretrained("paris-noah/MantisV2")
-    model = MantisTrainer(device=DEVICE, network=network)
     X = resample(X, n_times, axis=-1).astype(np.float32)
-    return model.transform(X, batch_size=batch_size)
+    if not layers:
+        network = MantisV2(device=DEVICE, return_transf_layer=2, output_token="combined")
+        network = network.from_pretrained("paris-noah/MantisV2")
+        return MantisTrainer(device=DEVICE, network=network).transform(X, batch_size=batch_size)
+
+    network = MantisV2(device=DEVICE, return_transf_layer=-1, output_token="combined")
+    network = network.from_pretrained("paris-noah/MantisV2").to(DEVICE).eval()
+    transformer = network.transf_unit
+
+    def forward(x, chs):
+        n, n_chans, t = x.shape
+        z = network.tokgen_unit(x.reshape(n * n_chans, 1, t))
+        h = torch.cat([z, transformer.cls_token[None, None].expand(len(z), 1, -1)], 1)[:, None]
+        outs = [h]
+        for block in transformer.transformer.layers:
+            h = block(h)
+            outs.append(h)
+        # "combined": the class token (last) and the mean of the other tokens
+        return torch.stack([torch.cat([o[:, 0, -1], o[:, 0, :-1].mean(1)], 1).reshape(n, n_chans, -1)
+                            for o in outs], 1)
+
+    return _readout(_electrode_tokens(forward, X, None, False, True, batch_size), per_channel=True)
 
 
 class FineTuned(torch.nn.Module):
@@ -584,8 +739,8 @@ class FineTuned(torch.nn.Module):
             return resample(X, 512, axis=-1).astype(np.float32)
         g = gcd(200, int(self.sfreq))
         X = resample_poly(X, 200 // g, int(self.sfreq) // g, axis=-1)
-        if self.name == "REVE":
-            X = (X - X.mean(-1, keepdims=True)) / (X.std(-1, keepdims=True) + 1e-8)
+        if self.name == "REVE":  # z-scored over the channels and time together, as in reve_embed
+            X = (X - X.mean((1, 2), keepdims=True)) / (X.std((1, 2), keepdims=True) + 1e-8)
             return np.clip(X, -15, 15).astype(np.float32)
         return (X[..., :X.shape[-1] // 200 * 200] / 100).astype(np.float32)
 
