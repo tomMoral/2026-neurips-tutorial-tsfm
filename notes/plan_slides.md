@@ -1,8 +1,10 @@
 # Slide plan: time series foundation models (long version)
 
 Opening slides of the NeurIPS Paris tutorial. They set up the three parts
-(forecasting, Mantis classification, EEG FM), then dive into the design of
-forecasting foundation models. This is the long version, meant to be trimmed.
+(forecasting, Mantis classification, EEG FM), then present the principles
+that became mainstream for building a forecasting foundation model, and what
+differs from language and vision. This is the long version, meant to be
+trimmed. The literature behind Acts 3 to 8 is in `notes/REVIEW.md`.
 
 Build: the deck goes in the `presentations` repo (`~/workspace/presentations`,
 github.com/tomMoral/presentations, private) as `topics/tsfm-tutorial/`, with
@@ -24,7 +26,7 @@ Conventions for the deck:
 - Paris thread: t0 (The Forecasting Company), Timestral (Mistral), TabICL and
   Mantis (Inria). Flag them with a small Paris marker in the tables.
 
-Rough size: about 60 slides, 50 to 60 min if presented in full. The trimming
+Rough size: about 43 slides, 40 to 50 min if presented in full. The trimming
 notes at the end say what to cut for a 15 min and a 25 min version.
 
 ## Act 0. Opening (2 slides)
@@ -95,205 +97,169 @@ notes at the end say what to cut for a 15 min and a 25 min version.
     seasonal naive gets MASE 1.155 at a 2 week horizon, and the best foundation
     model 0.926. A gain of 20%, not an order of magnitude (notebook §4).
 
-## Act 3. A quick recap on foundation models (9 slides)
+## Act 3. Foundation models, and what forecasting changes (4 slides)
+
+The general intro ends here. From Act 4 on, the deck presents the principles
+that became mainstream for building a forecasting foundation model, and says
+at each step what differs from language and vision. Evidence and sources for
+every claim are in `notes/REVIEW.md` (Section 5 maps it slide by slide). Each
+principle is marked as backed by a published ablation or not.
 
 19. **A foundation model is pretrained once on broad data, then reused without
     training.** Pretrain, then zero-shot, fine-tune or in-context learning.
-    Diagram: one model, many downstream tasks.
-20. **Language models made the recipe famous: next-token prediction at scale.**
-    Tokens, a transformer, a huge corpus, emergent in-context learning.
-    One slide, enough to set up the analogy.
-21. **Time series are harder to pool than text.** No shared vocabulary, scales
-    from 0.01 to 10^9, frequencies from ms to years, and series are short.
-    So each model must decide how to turn numbers into tokens. This motivates
-    Act 4.
-22. **Zero-shot forecasting: the context is the only training set.** The model
-    reads the history and outputs the forecast in one call. No fit, no
-    hyperparameters. Code snippet from the notebook: `model.predict(context,
-    horizon)`.
-23. **Real data is scarce, so synthetic data does much of the work.** Real
-    corpora (Chronos corpus, GIFT-Eval pretrain, Wikipedia pageviews, Google
-    Trends) against synthetic generators (KernelSynth Gaussian processes,
-    TSMixup, causal SCMs for covariates). Timestral stage 1 is fully synthetic.
-    TabICL never saw a time series.
-24. **Tabular foundation models also forecast, by turning time into
-    features.** TabPFN and TabICL learn from synthetic tables. Forecasting
-    becomes regression on calendar features. A different road to the same goal.
-25. **Three years of time series foundation models.** Timeline from 2023 to
-    2026: TimeGPT, Lag-Llama, Moirai, Chronos, TimesFM, Moment, Toto, TiRex,
-    Chronos-2, TimesFM 2.5 and 3, TiRex-2, t0, Timestral. Mark the Paris ones.
-26. **Benchmarks are the scoreboard: GIFT-Eval, fev-bench, TIME.** What each
-    covers (datasets, domains, frequencies, metrics). Leaderboards from the
-    model cards: four models claim first place, depending on the date and the
-    metric.
-27. **Leaderboards need care: leakage, overlap and author-run results.**
-    Training corpora overlap test sets, decontaminated checkpoints exist
-    (TiRex-2, t0-beta), and most numbers are reported by the authors.
-    Takeaway: test on your own data, as we do with the bikes.
+    The pretext task needs no labels: hide part of the data, predict it.
+20. **For forecasting, the pretext task is the downstream task.** In language
+    and vision, next-token or masked prediction is a proxy. Here, predicting
+    the hidden future is what the user asks for. Zero-shot is the default
+    use, and the context is the only training set. This is our framing: no
+    paper states the contrast, so present it as such.
+21. **Time series are harder to pool than text.** No shared vocabulary, any
+    unit and scale, any frequency, short series, and little multivariate data
+    (fewer than one series in ten has more than one target, t0). Each gap has
+    a standard answer: normalization, patches, synthetic data.
+22. **Three years of models, one design front.** Timeline from 2023 to 2026,
+    Paris models marked. The early models borrowed an LLM as it was (Chronos
+    quantizes values into words). The 2026 models that take covariates
+    (Chronos-2, TiRex-2, TimesFM 3, Toto 2.0, t0, Timestral) share one
+    design, which spread by borrowing between labs. Others still depart from
+    it: Moirai 2.0 (univariate, autoregressive), Kairos, Sundial (flow head).
 
-## Act 4. A tour of design decisions (about 28 slides)
+## Act 4. The common architecture (7 slides)
 
-Opening and closing frames, then one block per decision. Each block has one
-"what are the options" slide and one "what the models chose" slide. A third
-slide is added when the notebook shows the effect.
+23. **The recipe in one picture.** Pipeline: normalize, patch, embed, alternate
+    time and variate attention, masked tokens over the horizon, quantile
+    head. Each stage is tagged: ablation-backed (decoding, quantile head,
+    variate attention for covariates) or convention (arcsinh, layer ratio).
+24. **Normalize each series on its own context, with statistics frozen at
+    the forecast origin.** Standardization, most often then arcsinh
+    (Chronos-2, TiRex-2, t0, Timestral, Toto 2.0), or iterative RevIN
+    (TimesFM 3). No ablation backs arcsinh. Differs from text: the scale is
+    information to remove and restore, and the statistics must be causal.
+25. **Patches are the tokens: 16 or 32 steps embedded at once, with their
+    missing-value mask.** Long contexts become affordable (8192 steps are
+    256 tokens). Output patches are often longer than input ones (TimesFM
+    1 ablation). Our patch-size study (arXiv 2611.02750): the best size
+    depends on the backbone and the horizon, encoders prefer small patches.
+26. **The backbone is a transformer over patches, not always causal.**
+    Decoder-style for TimesFM 3, t0, Timestral and Toto, bidirectional
+    encoder for Chronos-2, recurrent xLSTM for TiRex and TiRex-2 (with
+    attention across variates). Sizes from 5M to 2.5B, and size helps much
+    less than in LLMs: a 5M Timestral beats a 2.5B Toto on fev-bench.
+26a. **Four backbones read the same patches differently** (figure
+    `backbones.svg`): decoder, encoder, recurrent, tabular. Then one slide
+    each: the next-patch decoder fails at long horizons unless it masks the
+    horizon (TiRex: long-horizon CRPS 0.370 against 0.325); encoders fill the
+    future in one pass, more accurate but no cache; recurrent models (xLSTM,
+    linear RNN TempoPFN, SSM Mamba4Cast) scale linearly with the context;
+    off the main road: encoder-decoder, MLP mixers (TTM), tabular learners,
+    reprogrammed LLMs. Mixtures of experts scale any family.
+26b. **Forecasting models stay a thousand times smaller than LLMs** (figure
+    `model_sizes.svg`, against GPT-3, Llama 4 Maverick, GLM-5.1, Muse Spark).
+27. **Variate attention pays off through covariates, not joint targets.**
+    Layers alternate attention along time and across variates, one variate
+    layer every 1 to 11 time layers. TiRex-2 without it loses 18.7 skill
+    points on covariate tasks, almost nothing on GIFT-Eval. Forecasting
+    several targets jointly gains 0.6 point (Chronos-2, fev-bench).
+28. **The horizon is filled in one pass, not token by token.** Masked
+    placeholder tokens over the future, direct decoding up to a maximum
+    horizon (64 to 1024). Backed by TiRex Table 1, the calibration study
+    2510.16060 and notebook §5 (rollout costs accuracy and calibration).
+    Counterpoint: Moirai 2.0 made autoregressive decoding work.
+29. **The output is a distribution: quantiles trained with the pinball loss.**
+    The strongest ablation of any component (Moirai 2.0, largest single
+    gain). A grid of pinball losses approximates the CRPS. Limit: marginal
+    quantiles per step, no joint sample paths. Differs from text, whose
+    output is a softmax over a vocabulary.
 
-28. **Foundation models differ less by size than by a handful of design
-    choices.** The list of decisions in the order of the data flow: scaling,
-    tokens, backbone, mixing across variates, decoding the horizon, output,
-    context, training data, inference tricks. Diagram: a pipeline from raw
-    series to quantiles, each stage labeled with its decision.
+## Act 5. Contiguous patch masking (3 slides)
 
-### 4.1 Scaling the input
+30. **Which mask to train with: the next patch, a random set, or a contiguous
+    block.** Next-patch training then rollout loses on long horizons,
+    predicting all patches naively loses on short ones (TiRex Table 1).
+    Random MAE-style masking (Moment) is a design argument only: no
+    head-to-head ablation against contiguous masking exists.
+31. **Contiguous patch masking trains every horizon with one model.**
+    Introduced by TiRex (arXiv 2505.23719, NeurIPS 2025): spans of
+    contiguous patches are blanked, anywhere in the window, and predicted
+    from what remains. Only CPM keeps both short and long horizons good
+    (CRPS 0.411 against 0.424 and 0.445). Reused by TiRex-2, Toto 2.0, t0
+    and TimesFM 3. t0 extrapolates to 3x its trained mask length.
+32. **Other roads to one-pass decoding.** Future patches after a REG token
+    (Chronos-2), decoupled forecast tokens that read the context (Timestral
+    DHF). Difference: CPM spends context to train long horizons, DHF does
+    not. No paper compares them on equal terms.
 
-29. **Every model rescales the context, because series have arbitrary
-    units.** Options: mean scaling, standardization, arcsinh on top, causal
-    per-patch statistics, reversible normalization (RevIN).
-30. **The field converged on standardization plus arcsinh.** Table: Chronos
-    (mean scaling), Bolt (standardization), Chronos-2, TiRex-2, t0, Timestral
-    (standardization then arcsinh), TimesFM 3 (iterative RevIN and optional
-    detrending), TabICL (inside the regressor). Takeaway: arcsinh tames
-    spikes, such as event days for bike counts.
+## Act 6. Covariates (5 slides)
 
-### 4.2 From numbers to tokens
+33. **Covariates come in three kinds: past-only, known in the future, and
+    static.** Weather observed so far, the calendar and holidays, the site
+    of the counter. fev-bench has 30 tasks with known-future, 24 with
+    past-only and 19 with static covariates. Differs from other fields:
+    the future of some inputs is known at prediction time.
+34. **Covariates enter as extra variates in the same token grid.** Each
+    covariate is a row of patches with a role embedding. Known-future rows
+    also fill the horizon positions. Alternatives: a linear regression on
+    the side (TimesFM 2.5 XReg), covariates as table columns (TabPFN-TS,
+    TabICL). No ablation compares these on one backbone.
+35. **Attention masks set who reads whom.** Known-future covariates never
+    read the targets, or target information leaks back through them (t0's
+    two-hop argument). TiRex-2 and Timestral go further: no covariate reads
+    the targets. In t0, targets and past covariates read each other. The
+    mask matters: removing it costs TiRex-2 8.1 points, more than removing
+    the covariates (6.6).
+36. **Real data has few covariates, so models train on synthetic ones from
+    a causal prior.** Base series from GP kernels, AR or ETS, coupled
+    through a random lagged DAG with linear or nonlinear edges, then a role
+    drawn for each node. t0 (causal graphs plus covariate effects: level
+    shifts, spikes, decoys), TiRex-2 (7 couplers, each worth 2 to 3
+    points), Chronos-2, CauKer. Link to TabPFN and TabICL, whose DAG is
+    over the features of independent rows, not over series. Caveat: no
+    paper trains with and without the prior and scores covariate tasks.
+37. **On the bikes, covariates help where the series alone cannot know, and
+    not always.** Notebook §8 and §9: holidays (t0 1.02 to 0.88), past
+    weather (Timestral 0.866 to 0.812) with a shuffled-weather placebo. In
+    the t0 report, known-future covariates hurt 11 of 30 tasks.
 
-31. **Three ways to make tokens: quantized values, patches, or table rows.**
-    Diagram of each: Chronos bins values into 4096 tokens like words, patch
-    models embed 16 or 32 steps at once, TabICL makes one row per time step.
-32. **Patches won, and most models now use 32 steps.** Table of patch in and
-    out sizes: Chronos 1/1, Bolt 16/64, Chronos-2 16/16, TimesFM 3 32/64,
-    TiRex-2 32/32, Timestral 32/32, t0 32/32. Patches make long contexts
-    affordable: 8192 steps are 256 tokens.
-33. **The best patch size depends on the backbone and the horizon.** Our
-    patch-size study (arXiv 2611.02750): encoder-only models prefer small
-    patches, decoder-only models show a U-shape whose minimum grows with the
-    horizon. Figure from the paper.
-34. **Resolution is a patching decision you make on the data.** Notebook §6:
-    forecasting 4 h totals from hourly, 2 h or 4 h data. MAE 246, 237 and 253.
-    Takeaway: aggregating the input is not free, and neither is keeping
-    every step.
+37a. **Many sites: a batch, a joint forecast, or cross-learning** (figure
+    `multiseries.svg`). Every model forecasts a batch of independent series.
+    Joint targets sit on the variate axis (t0, Toto, Timestral, TimesFM 3 up
+    to 32). Chronos-2 `cross_learning` makes the whole batch one group.
+37b. **Other series are not covariates.** Table: role (input against
+    target), known future, one-way against two-way attention, a few against
+    hundreds, leakage through batches that mix origins.
+37c. **On the bikes, a long context beats learning across sites.** Notebook
+    §7 joint forecast: 0.781 to 0.779 (t0). §10, 118 counters, Chronos-2
+    cross-learning: 0.627 to 0.619 at 2048 steps, while context alone goes
+    0.983 to 0.627. Chronos-2 report: modest gains.
 
-### 4.3 The backbone
+## Act 7. The training recipe (3 slides)
 
-35. **Four backbones: encoder-decoder, encoder-only, decoder-only,
-    recurrent.** One diagram each, with the attention mask.
-36. **Every family is still in the race.** Table: Chronos and Bolt
-    (encoder-decoder T5), Chronos-2 (encoder-only), TimesFM 3, t0 and
-    Timestral (decoder-style, causal over time), TiRex-2 (xLSTM), TabICL
-    (tabular in-context learner). Sizes from 5M to 330M. Takeaway: on our
-    bikes the ranking is not the size ranking (Timestral 209M ahead of
-    TimesFM 3 330M, notebook §4).
-37. **A recurrent model scales linearly with the context.** TiRex-2 carries
-    a state instead of attending to every patch. Cost against context length
-    for attention and recurrence, a schematic curve.
+38. **Data is a mix of real corpora and synthetic generators.** Real
+    (Chronos corpus, GIFT-Eval pretraining) against synthetic (KernelSynth,
+    TSMixup, SCM priors). Synthetic-only models come close: Chronos-2-Synth,
+    TempoPFN, Timestral stage 1. Compute is small (t0-alpha: 28 h on 4 H100).
+39. **Training comes in stages: short windows, then long contexts and more
+    variates.** Common practice (Chronos-2, TiRex-2, Timestral, t0
+    curriculum from 10% to 40% multivariate), but no stage or curriculum
+    ablation is published. Context gains saturate near two seasonal
+    periods. Notebook §11 for the bikes.
+40. **Evaluation must keep the training corpus out of the test set.** Only
+    6% of 401 datasets were never used to train any of 22 models. Three
+    answers: self-reported overlap (fev-bench), a clean pretraining split
+    (GIFT-Eval), fresh data (TIME). The top of fev-bench is a tie led by
+    non-zero-shot systems. Promote benchmark_tsfm (after fixing its fev
+    horizons).
 
-### 4.4 Mixing variates and covariates
+## Act 8. Taking stock (3 slides)
 
-38. **Channel independence was the default, mixing is now the norm.** Options:
-    univariate only, linear regression on covariates outside the model
-    (TimesFM 2.5 XReg), attention across variates inside the model.
-39. **Models alternate attention over time and attention across variates.**
-    Diagram of the two axes. Table: Chronos-2 group attention, TimesFM 3
-    variate attention (at most 32 variates), TiRex-2 variate mixer, t0 one
-    variate layer every three, Timestral one every four, TabICL as columns.
-    Asymmetric masks: covariates never read the targets.
-40. **Known-future covariates help where the series alone cannot know.**
-    Notebook §8, weeks with a public holiday at 4 h resolution: t0 1.02 to
-    0.88, TabICL 0.98 to 0.81. Figure: Easter Monday 2025, forecast with and
-    without the holiday flag.
-41. **Past weather helps, and a placebo checks that the gain is real.**
-    Notebook §9: Timestral 0.866 (none), 0.854 (calendar), 0.812 (+ past
-    weather), 0.841 (+ shuffled weather). t0 shows the same pattern. TiRex-2
-    gives the same forecast with or without covariates.
-42. **Learning across many series is a mixing decision too.** Chronos-2
-    `cross_learning` puts several series in one group. Notebook §10 on 118
-    counters: Chronos-2 0.962 alone, 0.941 with cross-learning, t0 0.919
-    without it. Grouping correlated counters brought no gain.
-
-### 4.5 Decoding the horizon
-
-43. **Two ways to reach the horizon: step by step, or all at once.**
-    Autoregressive (feed predictions back) against direct (predict every step
-    in one pass). Classic AR(p) recursive against direct multi-output, the same
-    dichotomy as in classical forecasting.
-44. **Direct decoding took over, with masked future patches or forecast
-    tokens.** Table: Chronos (AR sampling over tokens), TimesFM 2.5 (AR over
-    128-step patches), Bolt (direct 64), Chronos-2 and t0 (direct up to 1024),
-    TimesFM 3 and TiRex (masked future patches), Timestral (decoupled forecast
-    tokens), TabICL (direct on features).
-45. **Every model has a maximum horizon, and beyond it they roll out.**
-    Max horizon per model: Bolt 64, TiRex-2 320 (truncated with a warning),
-    Chronos-2, t0 and Timestral 1024. Rollout feeds quantile paths back and
-    reduces them.
-46. **Rolling out costs accuracy and, above all, calibration.** Notebook §5:
-    t0 direct against 8 rollout steps. MASE 0.890 to 0.932, coverage of the 80%
-    interval 0.685 to 0.414. Figure: the two fan charts.
-
-### 4.6 The output
-
-47. **Models output samples or quantiles, and the grid matters.** Chronos
-    samples 20 paths, Bolt, TimesFM 3 and TiRex-2 output 9 quantiles,
-    Chronos-2, t0 and Timestral 21. Quantile crossing and how each fixes it
-    (non-crossing by construction for Timestral).
-48. **Samples give joint paths, quantiles give marginals.** What you can and
-    cannot compute from each: totals over the horizon, peak timing. Link to
-    the resolution exercise, where 4 h totals come from hourly quantiles.
-
-### 4.7 How much history
-
-49. **Context windows grew from 512 to 32768 steps.** Bar chart of max context
-    per model: Chronos 512, Bolt 2048, TiRex-2 2048 (released config),
-    Chronos-2 8192, TimesFM 3 15360, Timestral 32768, t0 no hard cap (trained
-    on 8192), TabICL 4096 rows by default. One year of hourly data is 8760
-    steps.
-50. **Several models drop the extra history without telling you.** Chronos-2
-    keeps 8192 steps, TiRex and TiRex-2 2048. Takeaway: check the
-    effective context before concluding that history does not help.
-51. **Seeing more than a year pays off for the models that can.** Notebook §11,
-    MASE from 2048 to 16384 steps: TimesFM 3 0.93 to 0.85 (0.79 with
-    calendar), Timestral 0.85 to 0.75, TabICL with calendar 0.95 to 0.78.
-    Chronos-2, TiRex-2 and t0 stay flat. Figure: MASE against context length
-    with a line at one year.
-
-### 4.8 Training data and recipe
-
-52. **Each model is a bet on a data mix.** Table from the cards: real versus
-    synthetic, corpus size when stated, context length at training, number
-    of stages (pretrain then long-context post-training for TiRex-2,
-    Timestral, Chronos-2). Many cards do not state the corpus size.
-53. **Synthetic multivariate data teaches models to use covariates.** All of
-    Chronos-2's multivariate data is synthetic. TiRex-2 and t0 couple series
-    with causal models. This is how covariate handling is learned without
-    labeled real data.
-
-### 4.9 Inference tricks
-
-54. **Small tricks at inference change the numbers.** Symmetric averaging
-    with the negated series (Timestral, t0 option), clipping at zero for
-    counts, differencing test-time augmentation (TiRex-2), trimming leading
-    missing values (t0). Takeaway: compare models with the same options.
-55. **Cost matters as much as accuracy for deployment.** Parameters, latency
-    from the cards (Timestral 5M at 17 ms on CPU), our notebook timings on GPU
-    and CPU. Licenses: TimesFM 3 weights are non-commercial.
-
-### Closing the tour
-
-56. **One table to place every model.** The overview table of
-    `notes/model_cards.md`, one column per decision of the tour, with the
-    Paris models flagged.
-57. **What the choices buy on our bikes.** Summary of the notebook results by
-    decision: decoding (§5), resolution (§6), covariates (§8 and §9),
-    cross-learning (§10), context (§11). One line and one number each.
-
-## Act 5. Taking stock (3 slides)
-
-58. **Foundation models are strong baselines, not oracles.** About 20% better
-    than seasonal naive on our counter. Gains depend on covariates and history
-    more than on the model. When a local model or a tabular model is enough.
-59. **Open problems.** Evaluation without leakage, long horizons beyond the
-    native window, irregular sampling, joint probabilistic forecasts, using
-    covariates the model never saw in training.
-60. **Now, your turn.** Open the notebook. QR code, Colab badge, CPU fast mode
-    and GPU runtime. Handoff to part 1 hands-on, then to Mantis.
+41. **What became mainstream, and what forecasting changes.** Three columns:
+    the principle, what differs from LLMs, and whether an ablation backs
+    it. Size does not buy what it buys in LLMs.
+42. **Open problems.** Covariate use is not selective, no SCM ablation on
+    covariate tasks, no CPM against DHF comparison, joint forecasts,
+    calibration that benchmarks do not aggregate, irregular sampling.
+43. **Now, your turn.** Open the notebook. QR code, Colab badge. Handoff to
+    the hands-on, then to Mantis and the EEG part.
 
 ## Figures to make
 
@@ -305,21 +271,21 @@ slide is added when the notebook shows the effect.
 | 7 | missing values of the 2025 counters | `data/bike-counters-2025.parquet` |
 | 11, 12 | forecast with context and fan chart | notebook §2 |
 | 16 | rolling origins on a timeline | notebook §4 |
-| 25 | model timeline | model cards |
-| 28 | pipeline with one stage per decision | SVG or `<tm-flow>` |
-| 31, 35, 39, 43 | tokens, backbones, mixing axes, decoding | SVG or `<tm-flow>` |
-| 33 | patch size against horizon | arXiv 2611.02750 |
-| 40 | Easter Monday with and without holidays | notebook §8 |
-| 46 | direct against rollout fan charts | notebook §5 |
-| 49 | max context per model | model cards |
-| 51 | MASE against context length | notebook §11 |
+| 22 | model timeline | model cards |
+| 23 | pipeline of the common recipe | SVG or `<tm-flow>` |
+| 25 | patch size against horizon | arXiv 2611.02750 |
+| 27, 35 | time and variate attention axes, asymmetric mask | SVG (`img/tsfm_figs.py`) |
+| 28 | direct against rollout fan charts | notebook §5 |
+| 30, 31 | three masks, contiguous block of random length | `mae.svg` variants |
+| 36 | DAG prior: graph and the series it generates | script in `img/` |
+| 37 | Easter Monday with and without holidays | notebook §8 |
+| 39 | MASE against context length | notebook §11 |
 
 ## Trimming notes
 
-- **25 min version**: keep 1 to 3, 8, 9, 11 to 13, 16 to 18, 19, 21, 23, 25,
-  26, 28, then the "what the models chose" slide of each decision plus 40, 46
-  and 51, then 56 to 60.
-- **15 min version**: keep 1, 2, 3, 8, 11, 12, 16, 19, 21, 28, 32, 39, 44, 49,
-  51, 56, 60. The notebook then carries the evidence.
+- **25 min version**: keep 1 to 3, 8, 9, 11 to 13, 16, 20 to 23, 27, 28, 31,
+  34, 36, 38, 41, 43.
+- **15 min version**: keep 1, 2, 3, 8, 11, 16, 20, 23, 27, 31, 34, 36, 41, 43.
+  The notebook then carries the evidence.
 - Act 1 and Act 2 can shrink to 4 slides if the other parts of the tutorial
   introduce time series themselves.

@@ -31,6 +31,7 @@ os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
 import joblib
 import numpy as np
 import pandas as pd
+import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import torch
 
@@ -51,6 +52,24 @@ def load_bike_counts(path=BIKE_DATA):
         index="date", columns="counter_name", values="bike_count", observed=True
     )
     return counts.asfreq("h")
+
+
+LIVE_API = "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/comptage-velo-donnees-compteurs/exports/csv"
+
+
+def load_live_counts(counter, days=90):
+    """The latest hourly counts of a counter, from the open data of Paris (UTC).
+
+    The city publishes the counts once a day, with about one day of delay.
+    """
+    from urllib.parse import urlencode
+
+    start = (pd.Timestamp.now("UTC") - pd.Timedelta(days=days)).strftime("%Y-%m-%d")
+    query = {"select": "date,sum_counts", "where": f'nom_compteur = "{counter}" and date >= "{start}"',
+             "order_by": "date", "delimiter": ","}
+    raw = pd.read_csv(f"{LIVE_API}?{urlencode(query)}")
+    index = pd.to_datetime(raw["date"], utc=True).dt.tz_localize(None)
+    return raw.set_index(index)["sum_counts"].astype("float32").asfreq("h")
 
 
 def load_counter_locations(path=SITES_DATA):
@@ -333,16 +352,63 @@ def score(y_true, quantiles, context, season=WEEK):
 
 # --- Plots ------------------------------------------------------------------
 
+# The colours of the slides
+PRIMARY, ACCENT, MUTED, RULE, PAPER, INK = "#1f6f50", "#a8680f", "#716b5e", "#c4b89a", "#f5f0e4", "#24221d"
+# One colour per model, the same in every figure
+COLORS = {
+    "Seasonal naive": MUTED, "Chronos": "#8fb3a3", "Chronos-Bolt": "#5b8a72", "Chronos-2": PRIMARY,
+    "Chronos-3": "#0f4a35", "TimesFM 3": "#4f7f99", "TiRex-2": "#7a5c99", "Timestral": "#d19a4a",
+    "t0": ACCENT, "TabICL": "#b5525a",
+}
+
+
+def set_style():
+    """Draw figures in the style of the slides: cream background, sans-serif, no top or right spine, as SVG."""
+    plt.rcParams.update({
+        "figure.facecolor": PAPER, "axes.facecolor": PAPER, "savefig.facecolor": PAPER, "figure.dpi": 110,
+        "font.family": "sans-serif", "font.size": 12, "axes.titlesize": 13, "axes.titlelocation": "left",
+        "axes.titlecolor": INK, "axes.labelcolor": MUTED, "axes.edgecolor": RULE,
+        "axes.spines.top": False, "axes.spines.right": False, "xtick.color": MUTED, "ytick.color": MUTED,
+        "legend.frameon": False, "legend.labelcolor": INK,
+        "axes.prop_cycle": plt.cycler(color=list(COLORS.values())[1:]),
+    })
+    try:  # the cream page of the slides, in Jupyter and in the HTML export (Colab sandboxes it)
+        from IPython.display import HTML, display
+        display(HTML(f"<style>body, .jp-Notebook, .jp-NotebookPanel-notebook {{ background: {PAPER}; }}</style>"))
+    except ImportError:
+        pass
+    try:  # vector figures in the notebook, sharp on the slides and in the HTML export
+        from matplotlib_inline.backend_inline import set_matplotlib_formats
+        set_matplotlib_formats("svg")
+    except ImportError:
+        pass
+
+
+def model_color(label):
+    """Colour of the model a label starts with: "t0 + calendar" is drawn in the colour of t0."""
+    return next((c for name, c in sorted(COLORS.items(), key=lambda x: -len(x[0])) if label.startswith(name)), ACCENT)
+
+
+def table(df, digits=3, best=("MASE", "WQL")):
+    """Format a table of scores, the lowest error of each column in bold (every column if none is named in `best`)."""
+    columns = [c for c in df.columns if c in best] or list(df.columns)
+    return df.style.format(f"{{:.{digits}f}}").highlight_min(subset=columns, props=f"font-weight: bold; color: {PRIMARY}")
+
+
 def plot_forecast(index, context, future, quantiles, ax=None, label="forecast", n_context=WEEK):
-    """Plot the end of the context, the truth and the 10-90% forecast band."""
+    """Plot the end of the context, the truth, and the median forecast with its 10-90% band."""
     if ax is None:
         _, ax = plt.subplots(figsize=(12, 3))
     horizon = len(future)
     past, ahead = index[-horizon - n_context:-horizon], index[-horizon:]
-    ax.plot(past, context[-n_context:], color="k", lw=1)
-    ax.plot(ahead, future, color="k", lw=1, ls=":", label="truth")
-    line, = ax.plot(ahead, quantiles[:, MEDIAN], label=label)
-    ax.fill_between(ahead, quantiles[:, 0], quantiles[:, -1], color=line.get_color(), alpha=0.25)
+    color = model_color(label)
+    ax.plot(past, context[-n_context:], color=PRIMARY, lw=1.2)
+    ax.plot(ahead, future, color=INK, lw=1, ls=":", label="truth")
+    ax.plot(ahead, quantiles[:, MEDIAN], color=color, lw=1.8, label=label)
+    ax.fill_between(ahead, quantiles[:, 0], quantiles[:, -1], color=color, alpha=0.25, lw=0)
+    ax.axvline(ahead[0], color=RULE, lw=1)
+    locator = mdates.AutoDateLocator()
+    ax.xaxis.set(major_locator=locator, major_formatter=mdates.ConciseDateFormatter(locator))
     ax.legend(loc="upper left")
     return ax
 
@@ -799,12 +865,14 @@ _memory = joblib.Memory(None, verbose=0)
 def use_cache(location=".cache"):
     """Store the forecasts and the fine-tunings on disk, so that the next run reuses them.
 
-    Editing this file clears the cache. Delete the folder to recompute them, or pass
-    ``location=None`` to turn the cache off.
+    Editing the model code of this file clears the cache, editing the plots or the data loaders does not.
+    Delete the folder to recompute them, or pass ``location=None`` to turn the cache off.
     """
     global _memory
     _memory = joblib.Memory(location, verbose=0)
-    _memory.cache(_clear_cache)(hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
+    source = Path(__file__).read_text()
+    models = source[source.index("# --- EEG models"):]  # the code a cached forecast or fine-tuning depends on
+    _memory.cache(_clear_cache)(hashlib.sha256(models.encode()).hexdigest())
 
 
 def _clear_cache(file_hash):
@@ -814,10 +882,12 @@ def _clear_cache(file_hash):
 
 
 def _forecast(name, settings, model, context, horizon, kwargs):
+    # The compute time is cached with the forecast, so that a replayed run reports the real cost
+    start = time.perf_counter()
     if not model.loaded:
         model.load()
         model.loaded = True
-    return model.forecast(context, horizon, **kwargs)
+    return model.forecast(context, horizon, **kwargs), time.perf_counter() - start
 
 
 def predict_in_chunks(model, context, horizon, size=8, **kwargs):
@@ -837,7 +907,8 @@ class Forecaster:
     and goes through the cache of ``use_cache``.
 
     Each model defines ``load``, which loads its weights, and ``forecast``, the
-    native call of its library.
+    native call of its library. After a forecast, ``seconds`` holds the time it took to compute,
+    also when it comes from the cache.
     """
 
     name = ""
@@ -847,8 +918,9 @@ class Forecaster:
         pass
 
     def predict(self, context, horizon, **kwargs):
-        settings = {k: v for k, v in vars(self).items() if k != "loaded" and isinstance(v, (int, float, str))}
-        return _memory.cache(_forecast, ignore=["model"])(self.name, settings, self, context, horizon, kwargs)
+        settings = {k: v for k, v in vars(self).items() if k not in ("loaded", "seconds") and isinstance(v, (int, float, str))}
+        quantiles, self.seconds = _memory.cache(_forecast, ignore=["model"])(self.name, settings, self, context, horizon, kwargs)
+        return quantiles
 
 
 class SeasonalNaive(Forecaster):
@@ -934,6 +1006,24 @@ class Chronos2(Forecaster):
         )
         # Chronos-2 keeps a variate axis, which univariate inputs do not have.
         return torch.stack(quantiles).squeeze(1).numpy()
+
+
+class Chronos3(Chronos2):
+    """Chronos-3 (Amazon, 2026): encoder-only over patches of 16 steps, context up to 32768.
+
+    Same inputs as Chronos-2. Its library learns across the series of a batch by default:
+    the wrapper turns it off, since a batch of forecast origins would leak the future.
+    """
+
+    name = "Chronos-3"
+
+    def __init__(self, checkpoint="amazon/chronos-3-small"):
+        self.checkpoint = checkpoint
+
+    def load(self):
+        from chronos import Chronos3Pipeline
+
+        self.pipeline = Chronos3Pipeline.from_pretrained(self.checkpoint, device_map=DEVICE)
 
 
 class TimesFM3(Forecaster):

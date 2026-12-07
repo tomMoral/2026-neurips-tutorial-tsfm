@@ -28,28 +28,7 @@
   \takeaway{Sampling frequencies span about ten orders of magnitude.}
 \end{frame}
 
-\begin{frame}{Real series stack several seasonalities on top of a trend}
-  \begin{center}
-    \includegraphics[width=\textwidth]{seasonalities}
-  \end{center}
-  Boulevard de Sébastopol, both directions: a daily cycle with two commute peaks,
-  a weekly cycle, a yearly cycle, and a trend that changes with the city.
-  \takeaway{The structure lives at several time scales at once.}
-\end{frame}
-
-\begin{frame}{Real series are not stationary}
-  \begin{columns}[c]
-    \column{.62\textwidth}
-    \includegraphics[width=\textwidth]{nonstationary}
-    \column{.34\textwidth}
-    \begin{itemize}
-      \item Level shifts: lockdowns, new bike lanes.
-      \item The variance grows with the level.
-      \item Holidays and strikes break the weekly pattern.
-    \end{itemize}
-  \end{columns}
-  \takeaway{The past is a guide to the future, not a copy of it.}
-\end{frame}
+\animsteps{TimeScales}{0000_day, 0001_week, 0002_year, 0003_years, 0004_events, 0005_changes}
 
 \begin{frame}{Real series are messy: gaps, outliers and counting artefacts}
   \begin{center}

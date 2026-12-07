@@ -7,6 +7,12 @@
 % Small ochre tag for the models made in Paris
 \newcommand{\paris}{\tikz[baseline=-.6ex]\node[fill=tmaccent!15, text=tmaccent, rounded corners=1pt,
   inner sep=1.5pt, font=\tiny\bfseries]{Paris};}
+% One plain frame per manim scene of anim/tasks.py, one step per section: its last frame
+\newcommand{\animsteps}[2]{\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \node at (current page.center) {\foreach \f [count=\i] in {#2}{\includegraphics<\i>[width=\paperwidth]{tasks/#1_\f}}};
+  \end{tikzpicture}
+\end{frame}}
 \newcommand{\repo}{https://github.com/tomMoral/2026-neurips-tutorial-tsfm}
 
 \title[Time series foundation models · NeurIPS Paris 2026]{Time series foundation models,\\from Paris bikes to EEG}
