@@ -41,6 +41,13 @@ MEDIAN = QUANTILES.index(0.5)
 WEEK = 24 * 7
 BIKE_DATA = "data/sebastopol.parquet"  # both directions of one counter, 2020 to 2025
 SITES_DATA = "data/bike-counters-2025.parquet"  # every counter, 2024 and 2025
+# The 10 busiest streets whose two directions miss under 2% of the hours of 2025; the second direction is the one scored alone
+STREETS = [(f"{site} {a}", f"{site} {b}") for site, a, b in [
+    ("Totem 73 boulevard de Sébastopol", "N-S", "S-N"), ("Totem 64 Rue de Rivoli", "E-O", "O-E"),
+    ("38 rue Turbigo", "NE-SO", "SO-NE"), ("Pont de la Concorde", "N-S", "S-N"),
+    ("27 quai de la Tournelle", "NO-SE", "SE-NO"), ("Face au 48 quai de la marne", "NE-SO", "SO-NE"),
+    ("36 quai de Grenelle", "NE-SO", "SO-NE"), ("29 boulevard des Batignolles", "E-O", "O-E"),
+    ("Quai des Tuileries", "NO-SE", "SE-NO"), ("Totem Cours la Reine", "E-O", "O-E")]]
 
 
 # --- Data -------------------------------------------------------------------
@@ -51,6 +58,7 @@ def load_bike_counts(path=BIKE_DATA):
     counts = df.pivot_table(
         index="date", columns="counter_name", values="bike_count", observed=True
     )
+    counts.columns = counts.columns.astype(str)  # categorical columns cannot be joined with older pandas
     return counts.asfreq("h")
 
 
@@ -153,6 +161,12 @@ def make_windows(data, origins, context_length, horizon):
     context = np.stack([values[:, p - context_length:p] for p in positions])
     future = np.stack([values[:, p:p + horizon] for p in positions])
     return context, future
+
+
+def stack_windows(data, origins, context_length, horizon):
+    """``make_windows`` with the columns one after the other, as ``(n_columns * n_origins, n_timesteps)``: the first column comes first."""
+    context, future = make_windows(data, origins, context_length, horizon)
+    return context.transpose(1, 0, 2).reshape(-1, context_length), future.transpose(1, 0, 2).reshape(-1, horizon)
 
 
 SLEEP_CHANNELS = ["EEG Fpz-Cz", "EEG Pz-Oz"]
@@ -321,11 +335,14 @@ def mase(y_true, quantiles, context, season=WEEK):
 
 
 def wql(y_true, quantiles):
-    """Weighted quantile loss, one value per series: the probabilistic counterpart of the WAPE."""
+    """Weighted quantile loss, pooled over every series and step: the probabilistic counterpart of the WAPE.
+
+    Pooling keeps a quiet series, whose small total would inflate its own ratio, from dominating the score.
+    """
     q = np.array(QUANTILES)
     diff = y_true[..., None] - quantiles
-    pinball = np.maximum(q * diff, (q - 1) * diff)
-    return 2 * np.nanmean(np.nansum(pinball, axis=-2), axis=-1) / np.nansum(np.abs(y_true), axis=-1)
+    pinball = np.maximum(q * diff, (q - 1) * diff).mean(axis=-1)
+    return 2 * np.nansum(pinball) / np.nansum(np.abs(y_true))
 
 
 def coverage(y_true, quantiles):
@@ -334,10 +351,10 @@ def coverage(y_true, quantiles):
 
 
 def score(y_true, quantiles, context, season=WEEK):
-    """MASE, WQL and coverage of the 80% interval, averaged over the series."""
+    """MASE averaged over the series, WQL and coverage of the 80% interval pooled over them."""
     return {
         "MASE": np.nanmean(mase(y_true, quantiles, context, season)),
-        "WQL": np.nanmean(wql(y_true, quantiles)),
+        "WQL": wql(y_true, quantiles),
         "coverage": coverage(y_true, quantiles),
     }
 
@@ -1002,9 +1019,21 @@ class TabICL(Forecaster):
         self.n_estimators = n_estimators  # ensemble of views of the table, averaged
 
     def load(self):
+        from tabicl import TabICLRegressor
         from tabicl.forecast import TabICLForecaster, _dispatch
 
         _dispatch.tqdm = lambda iterable, **kwargs: iterable  # no progress bar per series
+        # TabICL fits one regressor per series, and each reloads the checkpoint from disk: load the network once
+        if not hasattr(TabICLRegressor, "_load_from_disk"):
+            TabICLRegressor._load_from_disk, network = TabICLRegressor._load_model, []
+
+            def load_once(regressor):
+                if not network:
+                    regressor._load_from_disk()
+                    network.extend([regressor.model_, regressor.model_config_, regressor.model_path_])
+                regressor.model_, regressor.model_config_, regressor.model_path_ = network
+
+            TabICLRegressor._load_model = load_once
         self.forecaster = TabICLForecaster(
             max_context_length=self.max_context, tabicl_config={"n_estimators": self.n_estimators},
         )
