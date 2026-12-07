@@ -1159,6 +1159,23 @@ class T0(Forecaster):
         return quantiles if past_covariates is None else quantiles[:, 0]
 
 
+def _tabicl_load_once():
+    """Patch TabICL, which fits one regressor per series and reloads the checkpoint for each, to load the network once per process."""
+    from tabicl import TabICLRegressor
+
+    if hasattr(TabICLRegressor, "_load_from_disk"):
+        return
+    TabICLRegressor._load_from_disk, network = TabICLRegressor._load_model, []
+
+    def load_once(regressor):
+        if not network:
+            regressor._load_from_disk()
+            network.extend([regressor.model_, regressor.model_config_, regressor.model_path_])
+        regressor.model_, regressor.model_config_, regressor.model_path_ = network
+
+    TabICLRegressor._load_model = load_once
+
+
 class TabICL(Forecaster):
     """TabICL (Inria, 2025): a tabular foundation model, not a time series one.
 
@@ -1174,24 +1191,30 @@ class TabICL(Forecaster):
         self.n_estimators = n_estimators  # ensemble of views of the table, averaged
 
     def load(self):
-        from tabicl import TabICLRegressor
         from tabicl.forecast import TabICLForecaster, _dispatch
 
         _dispatch.tqdm = lambda iterable, **kwargs: iterable  # no progress bar per series
-        # TabICL fits one regressor per series, and each reloads the checkpoint from disk: load the network once
-        if not hasattr(TabICLRegressor, "_load_from_disk"):
-            TabICLRegressor._load_from_disk, network = TabICLRegressor._load_model, []
 
-            def load_once(regressor):
-                if not network:
-                    regressor._load_from_disk()
-                    network.extend([regressor.model_, regressor.model_config_, regressor.model_path_])
-                regressor.model_, regressor.model_config_, regressor.model_path_ = network
+        class Dispatcher(_dispatch.SeriesDispatcher):
+            """8 worker processes share the GPU, since one series barely loads it; each loads the network once."""
 
-            TabICLRegressor._load_model = load_once
+            def _process_single(self, *args, **kwargs):
+                _tabicl_load_once()
+                return super()._process_single(*args, **kwargs)
+
+            def _dispatch_gpu(self, train_tsdf, test_tsdf, **kwargs):
+                chunks = np.array_split(train_tsdf.item_ids, min(8, len(train_tsdf.item_ids)))
+                predictions = joblib.Parallel(n_jobs=len(chunks), backend="loky")(
+                    joblib.delayed(self._run_gpu_batch)(train_tsdf.loc[c], test_tsdf.loc[c], gpu_id=0, **kwargs)
+                    for c in chunks
+                )
+                return pd.concat(predictions)
+
         self.forecaster = TabICLForecaster(
             max_context_length=self.max_context, tabicl_config={"n_estimators": self.n_estimators},
         )
+        engine = self.forecaster.predictor
+        engine._dispatcher = Dispatcher(inference_fn=engine._inference_routine)
 
     def forecast(self, context, horizon, future_covariates=None, origins=None, freq="1h"):
         """``origins`` are the UTC times of the first forecast step, one per series."""
