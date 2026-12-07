@@ -48,5 +48,5 @@ dependencies:
       - "tabicl[forecast]"
       - mantis-tsfm      # classification part
       - mne              # EEG data: sleep, BCI
-      - pooch            # EEG data: Siena Scalp
+      - pooch            # EEG data: Siena Scalp, BCI Competition IV 2a
       - "braindecode[hub]"  # EEGNet, LaBraM weights from the Hugging Face Hub
