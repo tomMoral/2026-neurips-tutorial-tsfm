@@ -162,10 +162,8 @@ class Shuffle(Scene):
         days = VGroup(*[text(d, 16, MUTED).move_to([xs(24 * k + 12), bottom - .3, 0])
                         for k, d in enumerate(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])])
         line = polyline(week, left, width, bottom, height, vmax)
-        table = text("Shuffling the rows of a table loses nothing.", 22).move_to([left, -2.95, 0], aligned_edge=LEFT)
         self.play(FadeIn(head), FadeIn(unit), FadeIn(days))
         self.play(Create(line), run_time=1.5, rate_func=linear)
-        self.play(FadeIn(table))
         self.wait(.05)
 
         # 2. The same values, shuffled: each hour keeps its count and moves to a random slot
@@ -179,12 +177,14 @@ class Shuffle(Scene):
         shuffled[perm] = week
         self.play(Create(polyline(shuffled, left, width, bottom, height, vmax, ACCENT, 2)), dots.animate.set_opacity(.4),
                   run_time=1.2, rate_func=linear)
-        series = text("Shuffling a series destroys it.", 22, ACCENT, "SEMIBOLD").next_to(table, RIGHT, buff=.2)
+        # The series first, the table beside it: the contrast appears at once
+        series = text("Shuffling a series destroys it.", 22, ACCENT, "SEMIBOLD").move_to([left, -2.95, 0], aligned_edge=LEFT)
+        table = text("Shuffling the rows of a table loses nothing.", 22).next_to(series, RIGHT, buff=.2)
         # Takeaway as on the slides: centered, after an accent triangle
         marker = Triangle(color=ACCENT, fill_opacity=1, stroke_width=0).rotate(-PI / 2).scale_to_fit_height(.2)
         takeaway = VGroup(marker, text("Models must use the order: what came before predicts what comes next.",
                                        22, INK, "SEMIBOLD")).arrange(RIGHT, buff=.2)
-        self.play(FadeIn(series))
+        self.play(FadeIn(series), FadeIn(table))
         self.play(FadeIn(takeaway.move_to([0, -3.5, 0])))
         self.wait(.05)
 
