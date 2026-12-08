@@ -48,13 +48,14 @@ band.fill_between(t, .75 * day(t), 1.25 * day(t) + .05, color=ACCENT, alpha=.3, 
 band.plot(t, day(t), color=ACCENT, lw=2)
 band.set_title("models give a band per hour", color=INK, fontsize=13, loc="left", pad=24)
 # Each scenario is a whole path; the what-if moves every path, so the full distribution of day 2 shifts and narrows
-rain = np.where((t > 1) & (t < 2), .55, 1)
+rain = np.select([t < 1, t < 2], [1, .55], .8)  # a rainy day 2, and a day 3 that does not fully recover
 paths.axvspan(1, 2, color=MUTED, alpha=.15, lw=0)
 for k in range(5):
     scale, drift = 1 + .12 * rng.standard_normal(), .03 * rng.standard_normal(t.size).cumsum() / 8
     paths.plot(t, day(t) * scale + drift, color=PRIMARY, lw=1.2, alpha=.7)
     after = t >= .95  # the what-if only differs from the rain on
-    paths.plot(t[after], (day(t) * scale * rain + drift)[after], color=ACCENT, lw=1.3, ls="--")
+    wider = 1 + .25 * rng.standard_normal() * (t > 2)  # and more uncertain after the change
+    paths.plot(t[after], (day(t) * scale * rain * wider + drift)[after], color=ACCENT, lw=1.3, ls="--")
 paths.plot([], [], color=PRIMARY, lw=1.5, label="scenarios")
 paths.plot([], [], color=ACCENT, lw=1.5, ls="--", label="the same, if it rains on day 2")
 paths.legend(frameon=False, loc="lower left", fontsize=11, ncol=2, bbox_to_anchor=(0, .98), handlelength=1.5)
