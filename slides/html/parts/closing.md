@@ -28,23 +28,25 @@
 
 # Every model is one call away, in the notebook
 
-@cols[1.5fr 1fr]{
+<div class="code-small">
+
 ```python
+import pandas as pd
 import tsfm_utils as tu
 
+series = pd.read_parquet("my_series.parquet")["bikes"]  # hourly
+context, horizon = series[:"2026-11-30"], 24 * 7
+index = pd.date_range(context.index[0], periods=len(context) + horizon, freq="h")
+calendar = tu.calendar_features(index)  # known in advance
+
 for model in [tu.Chronos3(), tu.Timestral(), tu.T0(), tu.TimesFM3()]:
-    q = model.predict(context, horizon)  # quantiles, per step
+    q = model.predict(context.to_numpy()[None], horizon,
+                      future_covariates=calendar.to_numpy().T[None])
 ```
 
-@small{
-- Eight models behind one interface, on Colab with a GPU.
-- Your own series: change the context, keep the rest.
-}
-}{
-  @img[height=170px, center]{img/repo_qr.svg}
+</div>
 
-  <p style="text-align: center; font-size: .6em; margin: .2em 0">github.com/tomMoral/<br>2026-neurips-tutorial-tsfm</p>
-}
+@small{Eight models behind one interface, on Colab with a GPU: change the series, keep the rest.}
 
 > Trying a foundation model on your data takes one line.
 
