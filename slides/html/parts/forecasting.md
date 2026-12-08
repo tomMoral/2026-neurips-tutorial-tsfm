@@ -83,18 +83,18 @@ From one bike counter to the design of the 2026 models.
 
 # The head predicts quantiles, trained with the pinball loss
 
-@cols[1.15fr 1fr]{
-  @img[width=100%]{img/pinball.svg}
-}{
+@cols[1fr 1.15fr]{
   @small
-  +<2> **Head**: for each step, one $\hat y_q$ per level $q$ from 0.1 to 0.9.
-  +<3> **Loss**: the pinball loss, summed over levels, averaged over steps.
+  - **Head**: for each step, one $\hat y_q$ per level $q$ from 0.1 to 0.9.
+  +<2> **Loss**: the pinball loss, summed over levels, averaged over steps.
   $$\rho_q(y, \hat y_q) = \max\big(q\,(y - \hat y_q),\ (q - 1)(y - \hat y_q)\big)$$
-  +<4> **Why**: too low costs $q$, too high $1 - q$. The minimum is at $P(y \le \hat y_q) = q$.
-  +<5> **Order**: sorted at inference (TimesFM 3, TiRex-2), or built in, $\hat y_{q_{k+1}} = \hat y_{q_k} + \mathrm{softplus}(z_k)$ (Chronos-3, t0, Timestral).
+  +<3> **Why**: too low costs $q$, too high $1 - q$. The minimum is at $P(y \le \hat y_q) = q$.
+  +<4> **Order**: sorted at inference (TimesFM 3, TiRex-2), or built in, $\hat y_{q_{k+1}} = \hat y_{q_k} + \mathrm{softplus}(z_k)$ (Chronos-3, t0, Timestral).
+}{
+  @uncover<2->{@img[width=100%]{img/pinball.svg}}
 }
 
-@uncover<6->{
+@uncover<5->{
 > A quantile grid instead of a softmax on the next token.
 }
 
