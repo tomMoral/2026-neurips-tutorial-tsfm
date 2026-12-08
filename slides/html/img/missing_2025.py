@@ -3,6 +3,8 @@ import re
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+
+from deckfont import with_deck_font
 import numpy as np
 import pandas as pd
 
@@ -48,5 +50,5 @@ for k, (big, small, color) in enumerate(notes):
     ax.text(1.03, y - .13, small, transform=ax.transAxes, color=MUTED, fontsize=14, va="center")
 fig.subplots_adjust(left=.04, right=.76, top=.88, bottom=.12)
 fig.savefig(OUT, facecolor=PAPER, dpi=200)
-OUT.write_text(re.sub(r"font-family: [^;\"]*", "font-family: sans-serif", OUT.read_text()))
+OUT.write_text(with_deck_font(OUT.read_text()))
 print(n_sites, "sites", complete, "complete", long_gaps, "long gaps", with_zeros, "with zeros")

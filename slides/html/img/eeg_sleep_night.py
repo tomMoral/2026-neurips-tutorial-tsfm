@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+
+from deckfont import with_deck_font
 import numpy as np
 from matplotlib.patches import FancyArrowPatch
 from scipy.signal import welch
@@ -102,5 +104,5 @@ for xe, ax, s in arrows:
                                    color=COLOR[s], lw=1.2, alpha=.85))
 
 fig.savefig(OUT, facecolor=PAPER)
-OUT.write_text(re.sub(r"font-family: [^;\"]*", "font-family: sans-serif", OUT.read_text()))
+OUT.write_text(with_deck_font(OUT.read_text()))
 print("examples (epoch, hour):", {s: (int(e), round((e - start) * 30 / 3600, 2)) for s, e in example.items()})

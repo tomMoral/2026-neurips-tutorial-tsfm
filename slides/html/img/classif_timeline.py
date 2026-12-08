@@ -8,6 +8,8 @@ import re
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+
+from deckfont import with_deck_font
 import numpy as np
 import pandas as pd
 
@@ -92,4 +94,4 @@ ax.spines["bottom"].set_color(RULE)
 ax.tick_params(colors=MUTED, length=0)
 fig.subplots_adjust(left=.13, right=.99, top=.98, bottom=.22)
 fig.savefig(OUT, facecolor=PAPER)
-OUT.write_text(re.sub(r"font-family: [^;\"]*", "font-family: sans-serif", OUT.read_text()))
+OUT.write_text(with_deck_font(OUT.read_text()))

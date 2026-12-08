@@ -7,6 +7,8 @@ import re
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+
+from deckfont import with_deck_font
 import numpy as np
 
 from history import ACCENT, INK, MUTED, PAPER, PRIMARY, RULE
@@ -35,7 +37,7 @@ for side in ("left", "bottom"):
 ax.tick_params(colors=MUTED)
 fig.tight_layout()
 fig.savefig(OUT, facecolor=PAPER)
-OUT.write_text(re.sub(r"font-family: [^;\"]*", "font-family: sans-serif", OUT.read_text()))
+OUT.write_text(with_deck_font(OUT.read_text()))
 
 # A sketch of the third challenge: what the models give (a band per hour) against what a decision needs
 # (scenarios, and how they move when a known-future covariate is changed)
@@ -70,4 +72,4 @@ for ax in (band, paths):
     ax.tick_params(colors=MUTED, length=0)
 fig.tight_layout()
 fig.savefig(OUT2, facecolor=PAPER)
-OUT2.write_text(re.sub(r"font-family: [^;\"]*", "font-family: sans-serif", OUT2.read_text()))
+OUT2.write_text(with_deck_font(OUT2.read_text()))
