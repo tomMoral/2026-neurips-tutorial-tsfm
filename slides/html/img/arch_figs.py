@@ -74,9 +74,10 @@ save("encoder.svg", 580, 310, [f'<g id="enc">{enc}</g>', f'<g id="enc_cost">{cos
 
 # Decoder and recurrent: causal attention to every earlier token against one state carried along
 dec = text(20, 22, "Decoder: attends to every earlier token", PRIMARY, 19, font_weight="600")
-dec += "".join(tok(cx(j) - TW / 2, 80, "ctx") for j in range(7))
+# The last two tokens are masked and only the first of them reads the past: one causal step, not the both-ways encoder
+dec += "".join(tok(cx(j) - TW / 2, 80, "ctx" if j < 5 else "mask") for j in range(7))
 dec += "".join(f'<path d="M{cx(i)},80 Q{(cx(i) + cx(j)) / 2},{70 - 5 * (j - i)} {cx(j)},80" fill="none" stroke="{INK}" stroke-width=".9" stroke-opacity=".55"/>'
-               for i in range(7) for j in range(i + 1, 7))
+               for j in range(1, 6) for i in range(j))
 rec = text(20, 150, "Recurrent: carries one state", PRIMARY, 19, font_weight="600")
 rec += "".join(tok(cx(j) - TW / 2, 164, "ctx") for j in range(7))
 for j in range(7):
