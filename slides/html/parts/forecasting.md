@@ -151,7 +151,7 @@ From one bike counter to the design of the 2026 models.
 
 @cols[1.2fr 1fr]{
   - Only @alert{6%} of 401 datasets never trained any of 22 models.
-  - Answers: self-reported overlap (fev-bench), a clean split (GIFT-Eval), fresh data (TIME).
+  - Answers: self-reported overlap (fev-bench), a clean split (GIFT-Eval), fresh data (TIME), live forecasts before the data exists (EnergyBench).
   - Chronos-3 removes every fev-bench and TIME series from training, matched by value.
 }{
   @card{TSRadar (?)}{Our benchmark, benchmark_tsfm today: one command to compare the models on your own data, with Elo rankings and a check that no pipeline reads the future.}
@@ -159,7 +159,7 @@ From one bike counter to the design of the 2026 models.
 
 > Test on your own data, as we do with the bikes.
 
-<p class="sources">Chronos-3 @cite{chronos3} · GIFT-Eval @cite{gifteval} · fev-bench @cite{fevbench} · TIME @cite{timebench} · Leakage @cite{meyer}</p>
+<p class="sources">Chronos-3 @cite{chronos3} · GIFT-Eval @cite{gifteval} · fev-bench @cite{fevbench} · TIME @cite{timebench} · EnergyBench @cite{energybench} · Leakage @cite{meyer}</p>
 
 ---
 
