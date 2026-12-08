@@ -35,11 +35,12 @@ import pandas as pd
 import tsfm_utils as tu
 
 series = pd.read_parquet("my_series.parquet")  # hourly: a target, covariates known in advance
+H = 24 * 7                                                           # horizon: a week
 context = series.loc[:"2026-11-30", "target"].to_numpy()[None]       # (1, T)
-covariates = series.loc[:"2026-12-07", ["cov"]].to_numpy().T[None]   # (1, 1, T + 24 * 7)
+covariates = series.loc[:"2026-12-07", ["cov"]].to_numpy().T[None]   # (1, 1, T + H)
 
 for model in [tu.Chronos3(), tu.Timestral(), tu.T0(), tu.TimesFM3()]:
-    q = model.predict(context, horizon=24 * 7, future_covariates=covariates)
+    q = model.predict(context, horizon=H, future_covariates=covariates)
 ```
 
 </div>
