@@ -32,7 +32,7 @@
 ```python
 import tsfm_utils as tu
 
-for model in [tu.Chronos2(), tu.TimesFM3(), tu.TiRex2(), tu.T0()]:
+for model in [tu.Chronos3(), tu.Timestral(), tu.T0(), tu.TimesFM3()]:
     q = model.predict(context, horizon)  # quantiles, per step
 ```
 
