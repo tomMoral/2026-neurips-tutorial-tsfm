@@ -28,20 +28,18 @@ DATA = json.loads((Path(__file__).parent / "bikes.json").read_text())
 PLOT_LEFT, PLOT_WIDTH, PLOT_BOTTOM, PLOT_HEIGHT = -6.6, 8.4, -2.7, 3.2
 WEEK_WIDTH = PLOT_WIDTH * 168 / 216
 
-TASKS = ["Forecasting", "Classification", "Anomaly detection", "Event detection", "Imputation"]
+TASKS = ["Forecasting", "Classification", "Anomaly detection", "Event detection"]
 BIKE_TASKS = [
     "the counts of the next days",
     "a commuter or a leisure street",
     "a broken sensor",
     "a strike day",
-    "a missing day",
 ]
 EEG_TASKS = [
     "all channels, a seizure before it starts",
     "the response to a stimulus, sleep stages",
     "a drifting channel, its neighbours are fine",
     "blinks, and where on the scalp",
-    "a bad electrode, from its neighbours",
 ]
 CHANNELS = ["Fp1", "F3", "C3", "P3", "O1", "Oz"]
 # Where the channels sit on a unit head, the nose up
@@ -63,7 +61,6 @@ TABLE = [
     ("Classification", "a commuter street", "a target stimulus"),
     ("Anomaly detection", "a broken sensor", "a drifting channel"),
     ("Event detection", "a strike", "a blink"),
-    ("Imputation", "a missing day", "a bad electrode"),
 ]
 COUNTER_DATA = ["one counter, hourly", "weather, holidays, strikes"]
 CITY_DATA = ["128 counters across Paris", "weather, holidays, strikes"]
@@ -419,16 +416,6 @@ class BikesToEEG(Scene):
                             color=ACCENT, stroke_width=6))
         self.play(rows[3].animate.set_opacity(1), FadeIn(event))
         self.wait(.05)
-        self.next_section("bike_imputation")
-        self.play(FadeOut(event))
-
-        # Imputation: hide Friday, then fill it back
-        gap = band(96, 120, PAPER, 1)
-        friday = plot(week[96:121], hours_x(96), WEEK_WIDTH * 24 / 167, ACCENT)
-        self.play(rows[4].animate.set_opacity(1), FadeIn(gap))
-        self.wait(.4)
-        self.play(Create(DashedVMobject(friday, num_dashes=40)), run_time=1.2)
-        self.wait(.05)
         self.next_section("city")
         self.play(*[FadeOut(m) for m in self.mobjects if m is not head2])
 
@@ -578,20 +565,6 @@ class BikesToEEG(Scene):
         electrode_dots.save_state()
         glow = [d.animate.set_fill(ACCENT).scale(1 + 1.5 * w) for d, w in zip(electrode_dots, near(on_head((0, 1.1)), .45)) if w > .1]
         self.play(eeg_rows[3].animate.set_opacity(1), Create(blink), *glow)
-        self.wait(.05)
-        self.next_section("eeg_imputation")
-        self.play(FadeOut(blink), Restore(electrode_dots))
-
-        # Imputation: P3 is lost, and its neighbours bring it back
-        hole = Rectangle(width=seen_width + .1, height=step * .9, fill_color=PAPER, fill_opacity=1, stroke_width=0)
-        hole.move_to([tx(seen / 2), bottom + step * 2, 0])
-        arrows = VGroup(*[Arrow([tx(.4), bottom + step * (len(CHANNELS) - 1 - c), 0], [tx(.4), bottom + step * 2, 0],
-                                color=ACCENT, stroke_width=3, buff=.12, max_tip_length_to_length_ratio=.3) for c in (2, 4)])
-        lost = Circle(radius=.09, color=ACCENT, stroke_width=3).move_to(on_head(CHANNEL_XY[3]))
-        helpers = [d.animate.set_fill(ACCENT) for d, w in zip(electrode_dots, near(on_head(CHANNEL_XY[3]), .3)) if w > .2]
-        self.play(eeg_rows[4].animate.set_opacity(1), FadeIn(hole), Create(lost))
-        self.play(GrowArrow(arrows[0]), GrowArrow(arrows[1]), *helpers)
-        self.play(Create(DashedVMobject(trace(3, color=ACCENT), num_dashes=80)), run_time=1.5)
         self.wait(.05)
 
         # 6. The same table for both, the data on top and the tasks below
