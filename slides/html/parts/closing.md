@@ -2,7 +2,7 @@
 
 <tm-flow>
   <tm-node id="norm" heading="Normalize" tone="muted">per series</tm-node>
-  <tm-node id="patch" heading="Patch" tone="muted">16-32 steps</tm-node>
+  <tm-node id="patch" heading="Patch" tone="muted">16-32 steps, projected</tm-node>
   <tm-node id="attn" heading="Attend">time, variates</tm-node>
   <tm-node id="hor" heading="Predict" tone="accent">quantiles</tm-node>
   <tm-edge from="norm" to="patch" step="1"></tm-edge>
