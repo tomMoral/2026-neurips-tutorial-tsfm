@@ -24,7 +24,7 @@ From one bike counter to the design of the 2026 models.
 
 # Forecasting models multiply, and so do their benchmarks
 
-@img[width=100%, center]{img/forecast_timeline.svg}
+@img[width=90%, center]{img/forecast_timeline.svg}
 
 @small{
 - Each lab iterates on its own family: TimesFM, Chronos, Moirai, Toto, TiRex.
