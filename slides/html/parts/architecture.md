@@ -62,24 +62,11 @@
 
 # Which mask to train with: the next patch, random patches, or a contiguous block
 
-@svg[steps=random|cpm|num|infer]{img/masks.svg}
-
-@uncover<4->{
-> Only the contiguous block trains what the forecast asks.
-}
-
-<p class="sources">TiRex @cite{tirex} · Moment @cite{moment}</p>
-
----
-
-# Contiguous patch masking keeps short and long horizons good at once
-
-@cols[1fr 1fr]{
-  - @alert{TiRex}: hide a contiguous span, predict it from the rest.
-  - At inference, the span is the horizon.
-  - Reused by TiRex-2, Toto 2.0, t0, TimesFM 3.
+@cols[2.6fr 1fr]{
+  @svg[steps=random|cpm|num|infer]{img/masks.svg}
 }{
-  @uncover<2->{
+  @uncover<5->{
+<div class="small-table">
 
 | Training | CRPS |
 |---|---|
@@ -88,14 +75,16 @@
 | @alert{CPM} | @alert{0.411} |
 
 @muted{GIFT-Eval, TiRex Table 1}
+
+</div>
   }
 }
 
-@uncover<3->{
-> The only masking objective with a published ablation for forecasting.
+@uncover<4->{
+> Only the contiguous block trains what the forecast asks.
 }
 
-<p class="sources">TimesFM 3 @cite{timesfm3} · TiRex-2 @cite{tirex2} · TiRex @cite{tirex} · t0 @cite{t0} · Toto 2.0 @cite{toto2} · GIFT-Eval @cite{gifteval}</p>
+<p class="sources">TiRex @cite{tirex} · Moment @cite{moment}</p>
 
 ---
 
