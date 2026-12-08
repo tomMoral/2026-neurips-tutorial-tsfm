@@ -1,3 +1,5 @@
+<!-- .slide: class="recipe" -->
+
 # The recipe in one picture
 
 <tm-flow>

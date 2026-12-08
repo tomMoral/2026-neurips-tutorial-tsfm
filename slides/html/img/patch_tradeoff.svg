@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-08T15:49:51.593536</dc:date>
+    <dc:date>2026-12-08T15:59:01.246696</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -427,9 +427,10 @@ L 342.144 269.352
 " style="fill: none; stroke: #c4b89a; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="text_26">
-    <text style="font-size: 13px; font-family: sans-serif; fill: #24221d" transform="translate(320.280199 205.256691)">(L/P)² for L = 2048:</text>
-    <text style="font-size: 13px; font-family: sans-serif; fill: #24221d" transform="translate(320.280199 220.860245)">halving the patch</text>
-    <text style="font-size: 13px; font-family: sans-serif; fill: #24221d" transform="translate(320.280199 236.4638)">quadruples the cost</text>
+    <text style="font-size: 13px; font-family: sans-serif; fill: #24221d" transform="translate(320.280199 197.454405)">cost ∝ N²,</text>
+    <text style="font-size: 13px; font-family: sans-serif; fill: #24221d" transform="translate(320.280199 213.05796)">N tokens = L / P:</text>
+    <text style="font-size: 13px; font-family: sans-serif; fill: #24221d" transform="translate(320.280199 228.661515)">halving the patch</text>
+    <text style="font-size: 13px; font-family: sans-serif; fill: #24221d" transform="translate(320.280199 244.265069)">quadruples the cost</text>
    </g>
   </g>
  </g>
