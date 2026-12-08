@@ -26,6 +26,53 @@
 
 ---
 
+# Every model is one call away, in the notebook
+
+@cols[1.5fr 1fr]{
+```python
+import tsfm_utils as tu
+
+for model in [tu.Chronos2(), tu.TimesFM3(), tu.TiRex2(), tu.T0()]:
+    q = model.predict(context, horizon)  # quantiles, per step
+```
+
+@small{
+- Eight models behind one interface, on Colab with a GPU.
+- Your own series: change the context, keep the rest.
+}
+}{
+  @img[height=170px, center]{img/repo_qr.svg}
+
+  <p style="text-align: center; font-size: .6em; margin: .2em 0">github.com/tomMoral/<br>2026-neurips-tutorial-tsfm</p>
+}
+
+> Trying a foundation model on your data takes one line.
+
+---
+
+# Open challenges: scores are averages, decisions are not
+
+@img[width=84%, center]{img/challenge_holidays.svg}
+
+@small{
+- Benchmarks average over all windows. A decision hangs on the weeks that matter, or on a what-if: a closed street, a strike.
+}
+
+> Evaluate where decisions are made, not only on average.
+
+---
+
+# Open challenges: long contexts
+
+@small{
+- A yearly pattern needs a year of hourly history: more than 8,760 steps.
+- Models are trained on shorter windows, and beyond them the extra history does not help: it is cut, or the forecast gets worse than from a shorter context on the same series.
+}
+
+> Training must catch up with the context the data needs.
+
+---
+
 # Next: the same models read whole series to label them
 
 @cols{
