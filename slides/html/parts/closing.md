@@ -75,16 +75,16 @@ for model in [tu.Chronos2(), tu.TimesFM3(), tu.TiRex2(), tu.T0()]:
 
 # Open challenges: scenarios and what-ifs
 
-@img[width=86%, center]{img/challenge_scenarios.svg}
+@img[width=78%, center]{img/challenge_scenarios.svg}
 
 @small{
-- A band per hour is not a scenario: a week's total or the peak hour need joint paths.
+- A band per hour is not a scenario: a week's total or the peak hour need joint paths. Encoders and direct quantile heads only give the band. Sampled rollouts give paths (Chronos, Sundial, Toto).
 - What if it rains, or a street closes? Changing a known-future covariate should move the forecast for the right reason, and nothing checks it.
 }
 
 > Decisions need scenarios, and what-ifs we can trust.
 
-<p class="sources">t0 @cite{t0} · Chronos-3 @cite{chronos3}</p>
+<p class="sources">t0 @cite{t0} · Chronos-3 @cite{chronos3} · Chronos @cite{chronos} · Sundial @cite{sundial} · Toto @cite{toto}</p>
 
 ---
 

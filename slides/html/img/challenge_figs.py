@@ -46,15 +46,19 @@ rng = np.random.default_rng(1)
 fig, (band, paths) = plt.subplots(1, 2, figsize=(10, 3.2), sharey=True, facecolor=PAPER)
 band.fill_between(t, .75 * day(t), 1.25 * day(t) + .05, color=ACCENT, alpha=.3, lw=0)
 band.plot(t, day(t), color=ACCENT, lw=2)
-band.set_title("models give a band per hour", color=INK, fontsize=13, loc="left")
-for k in range(4):
-    paths.plot(t, day(t) * (1 + .12 * rng.standard_normal()) + .03 * rng.standard_normal(t.size).cumsum() / 8,
-               color=PRIMARY, lw=1.2, alpha=.7)
-rain = (t > 1) & (t < 2)
+band.set_title("models give a band per hour", color=INK, fontsize=13, loc="left", pad=24)
+# Each scenario is a whole path; the what-if moves every path, so the full distribution of day 2 shifts and narrows
+rain = np.where((t > 1) & (t < 2), .55, 1)
 paths.axvspan(1, 2, color=MUTED, alpha=.15, lw=0)
-paths.plot(t, np.where(rain, .55, 1) * day(t), color=INK, lw=2, ls="--")
-paths.text(1.5, 1.12, "what if it\nrains on day 2?", ha="center", color=INK, fontsize=12)
-paths.set_title("decisions need scenarios", color=INK, fontsize=13, loc="left")
+for k in range(5):
+    scale, drift = 1 + .12 * rng.standard_normal(), .03 * rng.standard_normal(t.size).cumsum() / 8
+    paths.plot(t, day(t) * scale + drift, color=PRIMARY, lw=1.2, alpha=.7)
+    after = t >= .95  # the what-if only differs from the rain on
+    paths.plot(t[after], (day(t) * scale * rain + drift)[after], color=ACCENT, lw=1.3, ls="--")
+paths.plot([], [], color=PRIMARY, lw=1.5, label="scenarios")
+paths.plot([], [], color=ACCENT, lw=1.5, ls="--", label="the same, if it rains on day 2")
+paths.legend(frameon=False, loc="lower left", fontsize=11, ncol=2, bbox_to_anchor=(0, .98), handlelength=1.5)
+paths.set_title("decisions need scenarios", color=INK, fontsize=13, loc="left", pad=24)
 for ax in (band, paths):
     ax.set_facecolor(PAPER)
     ax.set_xticks([.5, 1.5, 2.5], ["day 1", "day 2", "day 3"])
