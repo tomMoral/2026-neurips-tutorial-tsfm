@@ -8,8 +8,8 @@
   @svg[steps=rec|causal_cost]{img/causal.svg}
 }{
   @small
-  - **Decoder**: causal attention, as in language models. TimesFM 2.5, Moirai 2.0, Sundial.
-  +<2> **Recurrent**: a state tracks the level and the phase. xLSTM (TiRex, TiRex-2), linear RNN (TempoPFN), state space (Mamba4Cast).
+  - **Decoder**: causal attention, as in language models.<br>@muted{TimesFM 2.5, Moirai 2.0, Sundial.}
+  +<2> **Recurrent**: a state tracks the level and the phase.<br>xLSTM @muted{(TiRex, TiRex-2)}, linear RNN @muted{(TempoPFN)}, state space @muted{(Mamba4Cast)}.
   +<3> **Cost**: quadratic in the context for attention, linear for a state, which compresses the past: its mixer decides what is kept.
 }
 
@@ -60,9 +60,11 @@
 
 ---
 
+<!-- .slide: class="vcenter" -->
+
 # Which mask to train with: the next patch, random patches, or a contiguous block
 
-@cols[2.6fr 1fr]{
+@cols[3fr 1fr]{
   @svg[steps=random|cpm|num|infer]{img/masks.svg}
 }{
   @uncover<6->{
@@ -93,7 +95,7 @@
 @cols{
   @card[muted]{Real, augmented}{Chronos corpus, GIFT-Eval pretraining, mixed and resampled (TSMixup).}
 }{
-  @card{Real plus synthetic}{Gaussian processes (KernelSynth), AR, ETS, causal priors for covariates. TiRex-2, t0, Chronos-2.}
+  @card{Real plus synthetic}{Gaussian processes (KernelSynth), AR, ETS, causal priors for covariates. @muted{TiRex-2, t0, Chronos-2.}}
 }{
   @card[accent]{Synthetic only}{Chronos-2-Synth, TempoPFN, Timestral stage 1 come close. TabICL never saw a time series.}
 }
@@ -108,7 +110,7 @@
 
 @svg[steps=value|patch|row]{img/tokens.svg}
 
-@uncover<5->{@small{**Patch → vector**: $P$ values and $P$ mask bits, through a residual MLP, to one token of size $d$.}}
+@uncover<5->{@small{**Patch → vector**: $P$ values plus $P$ bits flagging which are observed, through a residual MLP, to one token of size $d$.}}
 
 @uncover<6->{
 > Patches won: few tokens for a long context, each one a piece of shape.

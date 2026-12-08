@@ -26,7 +26,7 @@
 @cols{
   One row of patches per covariate. Known-future rows fill the horizon. A static covariate is a row constant in time.
 }{
-  Or a regression on the side (TimesFM XReg), or table columns (TabICL).
+  Or a regression on the side @muted{(TimesFM XReg)}, or table columns @muted{(TabICL)}.
 }
 
 <p class="sources">TimesFM @cite{timesfm} · TabICL @cite{tabicl2}</p>

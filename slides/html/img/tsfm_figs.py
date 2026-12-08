@@ -123,7 +123,7 @@ masks = [("next", "next patch", "then roll out", {6}),
          ("random", "random patches", "MAE, Moment", {1, 4, 6, 8}),
          ("cpm", "contiguous block", "TiRex CPM, in training", {3, 4, 5}),
          ("infer", "block at the end", "the forecast", {7, 8, 9})]
-out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 250" font-size="15">']
+out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="70 18 740 222" font-size="15">']
 nums = []
 for i, (gid, name, note, hidden) in enumerate(masks):
     y = my + 56 * i
