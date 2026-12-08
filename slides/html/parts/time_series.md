@@ -21,7 +21,7 @@ Order, seasonality, drift, and what comes with a series.
 }
 
 @uncover<2->{
-> A time series is a quantity that evolves with time, observed at successive times.
+> A time series is a quantity that evolves with time,<br>observed at successive times.
 }
 
 ---
