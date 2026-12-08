@@ -48,10 +48,8 @@ el.append(f'<g id="tokens">{tokens}<text x="{X(n) + 10}" y="{tok_y + 22}" fill="
 el.append(f'<g id="model"><rect x="{left}" y="{tok_y + 50}" width="{width}" height="44" rx="6" fill="none" stroke="{INK}" stroke-width="1.5"/>'
           f'<text x="{left + width / 2}" y="{tok_y + 78}" text-anchor="middle" fill="{INK}">transformer: the masked tokens read the context</text></g>')
 fx = X(len(week) + np.arange(len(future)))
-el.append(f'<g id="forecast"><path d="{path(fx, Y(1.25 * future))} L{path(fx[::-1], Y(.75 * future[::-1]))[1:]} Z" fill="{ACCENT}" fill-opacity=".3"/>'
-          f'<path d="{path(fx, Y(future))}" fill="none" stroke="{ACCENT}" stroke-width="2" stroke-dasharray="5 3"/>'
-          f'<text x="{X(n) + 10}" y="{top + 20}" fill="{ACCENT}" font-weight="600">quantiles,</text>'
-          f'<text x="{X(n) + 10}" y="{top + 38}" fill="{ACCENT}" font-weight="600">pinball loss</text></g>')
+el.append(f'<g id="forecast"><path d="{path(fx, Y(future))}" fill="none" stroke="{ACCENT}" stroke-width="2" stroke-dasharray="5 3"/>'
+          f'<text x="{X(n) + 10}" y="{top + 30}" fill="{ACCENT}" font-weight="600">forecast</text></g>')
 el.append("</svg>")
 (HERE / "mae.svg").write_text("\n".join(el))
 
