@@ -151,7 +151,7 @@ From one bike counter to the design of the 2026 models.
 
 @cols[1.2fr 1fr]{
   - Only @alert{6%} of 401 datasets never trained any of 22 models.
-  - Answers: self-reported overlap (fev-bench), fresh data (TIME), live forecasts before the data exists (EnergyBench, CREF).
+  - Answers: self-reported overlap (fev-bench), new datasets (TIME), live forecasts before the data exists (EnergyBench, CREF).
   - Chronos-3 removes every fev-bench and TIME series from training, matched by value.
 }{
   @card{TSRadar (?)}{Our benchmark, benchmark_tsfm today: one command to compare the models on your own data, with Elo rankings and a check that no pipeline reads the future.}
