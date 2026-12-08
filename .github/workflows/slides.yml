@@ -5,10 +5,10 @@ name: Slides
 
 on:
   pull_request:
-    paths: [slides/**, .github/workflows/slides.yml]
+    paths: [slides/**, "!slides/html/**", .github/workflows/slides.yml]
   push:
     branches: [main]
-    paths: [slides/**, .github/workflows/slides.yml]
+    paths: [slides/**, "!slides/html/**", .github/workflows/slides.yml]
   workflow_dispatch:
 
 concurrency:

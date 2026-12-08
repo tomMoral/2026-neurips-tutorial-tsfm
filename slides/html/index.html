@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Time series foundation models</title>
+  <link rel="stylesheet" href="lib/vendor/reveal/reveal.css">
+  <link rel="stylesheet" href="lib/tm/tm.css">
+  <style>
+    :root { --tm-footer: "Time series foundation models · NeurIPS Paris 2026"; }
+    /* The manim videos carry their own title: no footer or section name over them */
+    .reveal .slides section.tm-video::after, .reveal .slides section.tm-video[data-kicker]::before { content: none; }
+    /* Plain links in the deck colours */
+    .reveal .slides a:not(.nb-link) { color: #1f6f50; text-decoration-color: rgba(31, 111, 80, .35); }
+    /* Links to the notebook sections, written nb:<anchor> in the parts */
+    .reveal a.nb-link { color: #a8680f; font-weight: 600; text-decoration: none; white-space: nowrap; }
+    /* Cards side by side share one height */
+    .reveal .even-cards .cols { align-items: stretch; }
+    .reveal .even-cards .cols > div { display: flex; flex-direction: column; }
+    .reveal .even-cards .cols > div > tm-card { flex: 1; }
+    /* Rapid presses cut the fade: overlapping fades would blink */
+    .reveal.rapid .slides section, .reveal.rapid .backgrounds .slide-background { transition: none !important; }
+    /* Section openers: one square per section so far, the past ones green, the current one empty like a predicted token, read by thin attention arcs */
+    .reveal .tm-num.squares { width: auto; height: auto; background: none; }
+    .reveal .tm-num.squares svg { height: 2.4em; width: auto; overflow: visible; }
+    .reveal .part-slide .opener-tokens svg { height: 5rem; width: auto; overflow: visible; margin-bottom: .5em; }
+    /* A column of a few bullets next to a figure spreads over the height of the figure */
+    .reveal .cols:has(> div ul) { align-items: stretch; }
+    .reveal .cols > div:has(ul):not(:has(img, svg, table, tm-card, tm-svg)) { display: flex; flex-direction: column; justify-content: space-evenly; }
+    /* A tall figure kept short, so that its slide keeps room for text */
+    .reveal section.fig-short svg { max-height: 230px; width: auto; display: block; margin: 0 auto; }
+    .reveal section.fig-mid svg.tm-fig { max-height: 290px; width: auto; display: block; margin: 0 auto; }
+    /* Display equations that share a column with bullets */
+    .reveal .eq-small .katex-display, .reveal .eq-small mjx-container[display="true"] { font-size: .8em; margin: .2em 0; }
+    /* A figure still to come from a co-author */
+    .reveal .fig-missing { display: flex; align-items: center; justify-content: center; height: 200px; margin: .3em 0; border: 2px dashed var(--tm-rule); border-radius: 8px; color: var(--tm-muted); font-size: .55em; }
+    /* Print: the video would show its first frame over the still of its last one */
+    html.reveal-print .reveal .slide-background video { display: none !important; }
+    /* Notebook results stacked below each cue */
+    .reveal .nb-result h1 { font-size: 1.3em; }
+    .reveal .nb-table { font-size: .55em; }
+    .reveal .nb-table.long { font-size: .35em; max-height: 470px; overflow-y: auto; }
+    .reveal .nb-result .cols img { max-height: 380px !important; }
+    .reveal .nb-table th { white-space: nowrap; }
+    .reveal .nb-result .cols > div { min-width: 0; }
+    .reveal .nb-result img { max-height: 420px !important; max-width: 100% !important; width: auto !important; height: auto !important; object-fit: contain; }
+    .reveal .nb-table table { margin: 0 auto; }
+    .reveal .nb-table td, .reveal .nb-table th { padding: .15em .5em; }
+    /* Presenters: round photos side by side */
+    .reveal .presenters { display: flex; justify-content: space-around; margin: auto 0; }
+    .reveal .presenters figure { margin: 0; text-align: center; width: 30%; }
+    .reveal .presenters img { width: 260px; height: 260px; border-radius: 50%; object-fit: cover; margin: 0 auto .4em; display: block; }
+    .reveal .presenters figcaption { display: flex; flex-direction: column; gap: .15em; font-size: .8em; }
+    .reveal .presenters figcaption span { color: var(--tm-muted); font-size: .85em; }
+    .reveal .presenters figcaption em { color: var(--tm-accent); font-style: normal; font-weight: 600; font-size: .85em; }
+    /* Part 2: room between a figure and the bullets under it */
+    .reveal section[data-kicker^="Classification"] .small > ul:first-child { margin-top: 1.6em; }
+    /* Ticks and crosses replace the bullet triangle */
+    .reveal ul.marks > li::before { content: none; }
+    .reveal ul.marks { padding-left: 0; }
+    /* Two figures of one row: headers on one line above, figures top-aligned, an arrow between */
+    .reveal .gen-row { display: grid; grid-template-columns: 1fr auto 1.25fr; column-gap: .6em; row-gap: .4em; align-items: center; font-size: .8em; font-weight: 600; color: var(--tm-primary); }
+    .reveal .gen-row img { width: 100%; margin: 0; }
+    .reveal .gen-row .gen-arrow { color: var(--tm-ink); font-weight: 400; font-size: 1.4em; }
+    /* A question card over a bullet list: the list fills the height under the card */
+    .reveal .slides section.spread { display: flex !important; flex-direction: column; }
+    .reveal section.spread > .small { flex: 1; display: flex; flex-direction: column; margin: .6em 0 1.2em; }
+    .reveal section.spread > .small > ul { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
+    /* Part opener: a label over the title, no speaker block */
+    .reveal .part-slide { display: flex !important; flex-direction: column; justify-content: center; }
+    .reveal .part-slide .part-num { color: var(--tm-accent); font-weight: 600; font-size: .8em; letter-spacing: .08em; text-transform: uppercase; margin-bottom: .3em; }
+    .reveal .part-slide h1 { font-size: 1.6em; }
+    .reveal .part-slide p { color: var(--tm-muted); }
+    /* Sources of a slide take the place of the footer: the footer rule becomes their top border, so they always sit under it */
+    .reveal .sources { position: absolute; left: 2.4rem; right: 2.4rem; bottom: .3rem; margin: 0; padding: .3rem 4.5rem 0 0; border-top: 1px solid var(--tm-rule); font-size: 10px; line-height: 1.2; color: var(--tm-muted); }
+    .reveal .sources .cite { font-size: 1em; }
+    .reveal .slides section:has(.sources)::after { content: none; }
+    /* A slide whose body sits in the middle of the space under its title */
+    .reveal .slides section.vcenter { display: flex !important; flex-direction: column; }
+    .reveal .slides section.vcenter > .cols { margin: auto 0; align-items: center; }
+    /* Paper headers piling up, the newest on top: the caption of each older one stays visible */
+    .reveal .paper-pile { position: relative; height: 440px; }
+    .reveal .paper-pile figure { position: absolute; width: 380px; margin: 0; padding: 4px 8px 6px; background: white; border: 1px solid var(--tm-rule); box-shadow: 0 6px 16px rgba(36, 34, 29, .18); }
+    .reveal .paper-pile figcaption { font-size: .48em; color: var(--tm-ink); margin-bottom: 2px; }
+    .reveal .paper-pile .pile-veil { position: absolute; top: -10px; left: -40px; right: -40px; height: 380px; z-index: 9; background: rgba(245, 240, 228, .65); }
+    .reveal .paper-pile .pile-box { position: absolute; left: 22%; width: 56%; top: 150px; z-index: 10; padding: .6em .9em; background: #fffdf8;
+      border: 3px solid #1f6f50; border-radius: 10px; box-shadow: 0 10px 30px rgba(36, 34, 29, .3); font-size: .95em; font-weight: 600; text-align: center; color: #24221d; }
+    .reveal .paper-pile img { display: block; width: 100%; height: 125px; object-fit: cover; object-position: top; margin: 0; }
+    /* Paper headers in a 3 by 2 grid */
+    .reveal .paper-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6em 1em; margin-top: .3em; }
+    .reveal .paper-grid figure { margin: 0; }
+    .reveal .paper-grid img { width: 100%; height: 105px; object-fit: contain; object-position: top; margin: 0; border: 1px solid var(--tm-rule); background: white; }
+    .reveal .paper-grid figcaption { font-size: .5em; color: var(--tm-muted); margin-top: .2em; }
+    /* The reference list in two columns */
+    .reveal ol.references { columns: 2; column-gap: 2em; font-size: .5em; }
+    /* Full-frame cue to switch to the notebook */
+    .reveal .nb-cue { display: flex !important; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+    .reveal .slides section.nb-cue::after { text-align: left; }
+    .reveal .nb-cue .play { width: 5rem; height: 5rem; border-radius: 50%; background: #a8680f; color: #f5f0e4; font-size: 2.4rem; line-height: 5rem; padding-left: .3rem; box-sizing: border-box; }
+    .reveal .nb-cue h2 { font-size: 2.6em; margin: .4em 0 .2em; border: 0; }
+    .reveal .nb-cue p { font-size: .9em; color: #716b5e; margin: 0; }
+    /* Cover: title, bikes-to-EEG strip, one column per speaker with its logo, repo QR */
+    .reveal .tsfm-cover h1 { max-width: 100%; border: 0; margin: .3em 0 .1em; padding: 0; line-height: 1.1; }
+    .reveal .tsfm-cover h1 .sub { color: var(--tm-accent); font-weight: 500; font-size: .75em; }
+    .reveal .tsfm-cover .strip { width: 100%; height: auto; margin: .6em 0 1em; }
+    .reveal .tsfm-cover .speakers { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 2rem; align-items: stretch; border-top: 1px solid var(--tm-line); padding-top: 1.1em; }
+    .reveal .tsfm-cover .speakers > div { display: flex; flex-direction: column; gap: .15em; font-size: .7em; }
+    .reveal .tsfm-cover .speakers .logos { display: flex; gap: 1rem; align-items: center; margin: auto 0 0; padding-top: .7em; }
+    .reveal .tsfm-cover .speakers img { height: 2.6rem; width: auto; margin: 0; mix-blend-mode: multiply; }
+    .reveal .tsfm-cover .speakers span { color: var(--tm-muted); }
+    .reveal .tsfm-cover .speakers .repo { flex-direction: row; align-items: center; gap: .7em; font-size: .55em; }
+    .reveal .tsfm-cover .speakers .repo img { height: 5.5rem; margin: 0; }
+  </style>
+</head>
+<body>
+<!-- Arrowheads shared by the inline SVGs: the first id in the page wins, and a copy on a hidden slide would not draw -->
+<svg width="0" height="0" style="position: absolute" aria-hidden="true"><defs>
+  <marker id="ad-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#24221d"/></marker>
+  <marker id="cl-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#716b5e"/></marker>
+  <marker id="cl-ahp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f6f50"/></marker>
+</defs></svg>
+<div class="reveal"><div class="slides">
+
+<section class="tm-cover tsfm-cover" data-kicker="NeurIPS Paris 2026 · Tutorial">
+  <h1>Time series foundation models,<br><span class="sub">from Paris bikes to EEG</span></h1>
+  <img class="strip" src="img/cover_strip.svg" alt="">
+  <div class="speakers">
+    <div><strong>Thomas Moreau</strong><span>Inria, MIND team</span><p class="logos"><img src="lib/assets/inria_red.png" alt="Inria"><img src="lib/assets/mind_logo.svg" alt="MIND"></p></div>
+    <div><strong>Ievgen Redko</strong><span>Schneider Electric</span><p class="logos"><img src="lib/assets/schneider_electric.svg" alt="Schneider Electric"></p></div>
+    <div><strong>Théo Gnassounou</strong><span>EPFL, ECEO team</span><p class="logos"><img src="lib/assets/epfl_2019.svg" alt="EPFL"></p></div>
+    <div class="repo"><img src="img/repo_qr.svg" alt="QR code of the repository"><span>Notebooks and slides<br>github.com/tomMoral/<br>2026-neurips-tutorial-tsfm</span></div>
+  </div>
+</section>
+
+<!-- Block A, then notebook §0-3 -->
+<tm-include src="parts/opening.md" kicker="Introduction"></tm-include>
+<tm-include src="parts/time_series.md" kicker="What a time series is"></tm-include>
+<tm-include src="parts/tasks.md" kicker="Setups and tasks"></tm-include>
+<tm-include src="parts/foundation.md" kicker="Foundation models"></tm-include>
+<tm-include src="parts/forecasting.md" kicker="Forecasting"></tm-include>
+<tm-include src="parts/cue_a.md" kicker="Notebook"></tm-include>
+<!-- Block B, then notebook §4-5 -->
+<tm-include src="parts/architecture.md" kicker="Architecture"></tm-include>
+<tm-include src="parts/cue_b.md" kicker="Notebook"></tm-include>
+<!-- Block C, then notebook §6-10 -->
+<tm-include src="parts/covariates.md" kicker="Covariates"></tm-include>
+<tm-include src="parts/cue_c.md" kicker="Notebook"></tm-include>
+<!-- Closing -->
+<tm-include src="parts/debrief.md" kicker="Back from the notebook"></tm-include>
+<tm-include src="parts/closing.md" kicker="Taking stock"></tm-include>
+<tm-include src="parts/classification1.md" kicker="Classification: overview"></tm-include>
+<tm-include src="parts/classification2.md" kicker="Classification: Mantis"></tm-include>
+<tm-include src="parts/classification3.md" kicker="Classification: TimeEE"></tm-include>
+<tm-include src="parts/classification4.md" kicker="Classification: open challenges"></tm-include>
+<tm-include src="parts/eeg1.md" kicker="EEG: challenges"></tm-include>
+<tm-include src="parts/eeg2.md" kicker="EEG: the literature"></tm-include>
+<tm-include src="parts/eeg3.md" kicker="EEG: in practice"></tm-include>
+<tm-include src="parts/conclusion.md" kicker="Conclusion"></tm-include>
+<tm-include src="parts/backlog.md" kicker="Backup"></tm-include>
+<tm-include src="parts/classification_appendix.md" kicker="Classification: appendix"></tm-include>
+
+</div></div>
+<script src="lib/vendor/reveal/reveal.js"></script>
+<script src="lib/vendor/reveal/plugin/markdown.js"></script>
+<script src="lib/vendor/reveal/plugin/highlight.js"></script>
+<script src="lib/vendor/reveal/plugin/math.js"></script>
+<script src="lib/vendor/reveal/plugin/notes.js"></script>
+<script src="lib/tm/tm.js"></script>
+<script>
+  // Under each animation video, its last frame (same name, vector .svg). Going back hides the video, so that frame shows.
+  tm.start({ bib: "refs.bib" }).then(() => {
+    // Part and section openers: a forecast of tokens, parts on the first row, the sections of the current part below.
+    // Past tokens are green, the current one is empty like a predicted token, read by thin attention arcs.
+    const square = (x, y, side, now) => now
+      ? `<rect x="${x + 1}" y="${y + 1}" width="${side - 2}" height="${side - 2}" rx="${side / 5}" fill="#e8e0cb" stroke="#a8680f" stroke-width="2"/>`
+      : `<rect x="${x}" y="${y}" width="${side}" height="${side}" rx="${side / 5}" fill="#1f6f50"/>`;
+    // parts: the number of sections of each part so far; the current token is the last part (level 0) or the last section (level 1)
+    const progress = (parts, level) => {
+      const big = 22, small = 15, bigStep = 36, smallStep = 22, gap = 54;  // part tokens, section tokens, row offset
+      const P = [], S = [];
+      let x = 0;
+      parts.forEach((n, i) => {
+        const px = Math.max(x, P.length ? P.at(-1) + bigStep : 0);
+        P.push(px);
+        for (let k = 0; k < n; k++) S.push({ x: px + smallStep * k, part: i });
+        x = Math.max(px + smallStep * n, px + bigStep);
+      });
+      const arcs = (xs, y, side, up) => xs.slice(0, -1).map((x0, k) => {
+        const a = x0 + side / 2, b = xs.at(-1) + side / 2, depth = 12 + 5 * (xs.length - 2 - k);
+        return `<path d="M${a},${y} Q${(a + b) / 2},${up ? y - depth : y + depth} ${b},${y}" fill="none" stroke="#24221d" stroke-width="1.3"/>`;
+      }).join("");
+      const links = S.map(s => `<line x1="${P[s.part] + big / 2}" y1="${big + 2}" x2="${s.x + small / 2}" y2="${gap - 2}" stroke="#716b5e" stroke-width="1" stroke-opacity=".7"/>`).join("");
+      const body = links
+        + (level === 0 ? arcs(P, 0, big, true) : arcs(S.map(s => s.x), gap + small, small, false))
+        + P.map((px, i) => square(px, 0, big, level === 0 && i === P.length - 1)).join("")
+        + S.map((s, k) => square(s.x, gap, small, level === 1 && k === S.length - 1)).join("");
+      const top = level === 0 ? 16 + 5 * P.length : 4;
+      const bottom = S.length ? gap + small + (level === 1 ? 14 + 5 * S.length : 4) : big + 4;
+      return `<svg viewBox="0 ${-top} ${Math.max(x, big)} ${top + bottom}">${body}</svg>`;
+    };
+    const parts = [];
+    let lastKey = null;
+    for (const slide of Reveal.getSlides()) {
+      const partNum = slide.classList.contains("part-slide") ? slide.querySelector(".part-num") : null, num = slide.querySelector(".tm-num");
+      if (!partNum && !num) continue;
+      const key = partNum?.textContent.split("·")[0].trim();
+      let level = 1;
+      if (partNum && key !== lastKey) { parts.push(0); lastKey = key; level = 0; } else { if (!parts.length) parts.push(0); parts[parts.length - 1] += 1; }
+      const svg = progress(parts, level);
+      if (partNum) partNum.insertAdjacentHTML("beforebegin", `<div class="opener-tokens">${svg}</div>`);
+      else { num.classList.add("squares"); num.innerHTML = svg; }
+    }
+    // nb:<anchor> links point to a section of the forecasting notebook: change the base here
+    const NOTEBOOK = "https://github.com/tomMoral/2026-neurips-tutorial-tsfm/blob/main/01-forecasting.ipynb";
+    for (const a of document.querySelectorAll('.reveal a[href^="nb:"]')) {
+      a.href = `${NOTEBOOK}#${a.getAttribute("href").slice(3)}`;
+      a.target = "_blank";
+      a.classList.add("nb-link");
+    }
+    // Under each video, a still: its first frame (the last frame of the video before) when entering forward,
+    // its own last frame once finished or skipped, with the video hidden
+    const slides = Reveal.getSlides();
+    const last = slides.map(s => s.dataset.backgroundVideo?.replace(/\.mp4$/, ".svg"));
+    const show = (i, url) => {
+      Reveal.getSlideBackground(slides[i]).querySelector(".slide-background-content").style.backgroundImage = url ? `url("${url}")` : "";
+    };
+    // A printed page shows the end of its step
+    const print = /print-pdf/.test(location.search);
+    slides.forEach((s, i) => last[i] && show(i, print ? last[i] : last[i - 1]));
+    // Print copies each background into its page, once the layout is done: show there the last frame of the step
+    const printStills = () => slides.forEach((s, i) => {
+      const content = last[i] && s.closest(".pdf-page")?.querySelector(".slide-background-content");
+      if (content) content.style.backgroundImage = `url("${last[i]}")`;
+    });
+    if (print) { printStills(); Reveal.on("pdf-ready", printStills); }
+    // One number per slide as the audience sees it: the steps of an animation share it, the notebook results below a cue take the cue's
+    const scene = s => s.dataset.backgroundVideo?.match(/anim\/([A-Za-z]+)_\d{4}/)?.[1];
+    const number = [];
+    slides.forEach((s, i) => {
+      const prev = number.at(-1) ?? 0;
+      number.push(Reveal.getIndices(s).v > 0 || (i > 0 && scene(s) && scene(s) === scene(slides[i - 1])) ? prev : prev + 1);
+    });
+    const total = number[slides.findIndex(s => s.dataset.kicker === "Backup") - 1] ?? number.at(-1);
+    Reveal.configure({ slideNumber: s => [number[slides.indexOf(s)], "/", total] });
+    // Next while a video plays: jump to its end. Within 1 s of the previous press: land on the end of the next step, unplayed
+    const video = slide => Reveal.getSlideBackground(slide)?.querySelector("video");
+    const finish = i => {
+      const v = video(slides[i]);
+      show(i, last[i]);
+      if (v) { v.pause(); v.style.visibility = "hidden"; }
+    };
+    let lastPress = 0, rapid = false;
+    Reveal.on("beforeslidechange", e => {
+      const now = performance.now();
+      rapid = now - lastPress < 1000;
+      lastPress = now;
+      Reveal.getRevealElement().classList.toggle("rapid", rapid);
+      const i = slides.indexOf(Reveal.getCurrentSlide()), v = video(slides[i]);
+      if (!rapid && e.indexh > Reveal.getIndices().h && v && !v.paused && !v.ended && v.style.visibility !== "hidden") {
+        e.preventDefault();
+        finish(i);
+      }
+    });
+    Reveal.on("slidechanged", e => {
+      const i = slides.indexOf(e.currentSlide), back = e.previousSlide && slides.indexOf(e.previousSlide) > i;
+      if (!last[i]) return;
+      if (back || rapid) {
+        finish(i);
+        // reveal starts the background video after this event
+        video(e.currentSlide)?.addEventListener("play", ev => ev.target.pause(), { once: true });
+      } else {
+        show(i, last[i - 1]);
+        const v = video(e.currentSlide);
+        if (v) v.style.visibility = "";
+      }
+    });
+  });
+</script>
+</body>
+</html>

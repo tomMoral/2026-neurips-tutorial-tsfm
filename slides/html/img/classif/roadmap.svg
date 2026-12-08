@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="300" viewBox="0 0 620 300" font-family="Source Sans 3, DejaVu Sans, sans-serif" text-anchor="middle">
+<defs><marker id="cl-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#716b5e"/></marker><marker id="cl-ahp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f6f50"/></marker></defs>
+<line x1="30" y1="30" x2="30" y2="270" stroke="#c4b89a" stroke-width="2"/>
+<circle cx="30" cy="30" r="17" fill="#1f6f50"/><text x="30" y="36" font-size="17" font-weight="bold" fill="white">1</text>
+<text x="65" y="38" font-size="22" fill="#24221d" text-anchor="start">Brief overview of classification TSFMs</text>
+<circle cx="30" cy="110" r="17" fill="#1f6f50"/><text x="30" y="116" font-size="17" font-weight="bold" fill="white">2</text>
+<text x="65" y="118" font-size="22" fill="#24221d" text-anchor="start">Embedding-based classification with Mantis</text>
+<circle cx="30" cy="190" r="17" fill="#1f6f50"/><text x="30" y="196" font-size="17" font-weight="bold" fill="white">3</text>
+<text x="65" y="198" font-size="22" fill="#24221d" text-anchor="start">In-context learning with TimeEE</text>
+<circle cx="30" cy="270" r="17" fill="#1f6f50"/><text x="30" y="276" font-size="17" font-weight="bold" fill="white">4</text>
+<text x="65" y="278" font-size="22" fill="#24221d" text-anchor="start">Open challenges</text>
+</svg>

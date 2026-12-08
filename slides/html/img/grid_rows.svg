@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 230" font-size="15">
+<g id="grid">
+<text x="176" y="55.0" text-anchor="end" fill="#24221d" font-weight="600">bikes</text><text x="176" y="72.0" text-anchor="end" fill="#716b5e" font-size="13">target</text>
+<rect x="193" y="40" width="40" height="34" rx="5" fill="#1f6f50" fill-opacity=".85"/>
+<rect x="239" y="40" width="40" height="34" rx="5" fill="#1f6f50" fill-opacity=".85"/>
+<rect x="285" y="40" width="40" height="34" rx="5" fill="#1f6f50" fill-opacity=".85"/>
+<rect x="331" y="40" width="40" height="34" rx="5" fill="#1f6f50" fill-opacity=".85"/>
+<rect x="377" y="40" width="40" height="34" rx="5" fill="#1f6f50" fill-opacity=".85"/>
+<rect x="423" y="40" width="40" height="34" rx="5" fill="#1f6f50" fill-opacity=".85"/>
+<rect x="469" y="40" width="40" height="34" rx="5" fill="#1f6f50" fill-opacity=".85"/>
+<rect x="515" y="40" width="40" height="34" rx="5" fill="#e8e0cb" stroke="#c4b89a"/><text x="535.0" y="63.0" text-anchor="middle" fill="#716b5e">?</text>
+<rect x="561" y="40" width="40" height="34" rx="5" fill="#e8e0cb" stroke="#c4b89a"/><text x="581.0" y="63.0" text-anchor="middle" fill="#716b5e">?</text>
+<text x="176" y="101.0" text-anchor="end" fill="#24221d" font-weight="600">weather</text><text x="176" y="118.0" text-anchor="end" fill="#716b5e" font-size="13">past only</text>
+<rect x="193" y="86" width="40" height="34" rx="5" fill="#5b8a72" fill-opacity=".85"/>
+<rect x="239" y="86" width="40" height="34" rx="5" fill="#5b8a72" fill-opacity=".85"/>
+<rect x="285" y="86" width="40" height="34" rx="5" fill="#5b8a72" fill-opacity=".85"/>
+<rect x="331" y="86" width="40" height="34" rx="5" fill="#5b8a72" fill-opacity=".85"/>
+<rect x="377" y="86" width="40" height="34" rx="5" fill="#5b8a72" fill-opacity=".85"/>
+<rect x="423" y="86" width="40" height="34" rx="5" fill="#5b8a72" fill-opacity=".85"/>
+<rect x="469" y="86" width="40" height="34" rx="5" fill="#5b8a72" fill-opacity=".85"/>
+<rect x="515" y="86" width="40" height="34" rx="5" fill="none" stroke="#c4b89a" stroke-dasharray="4 3"/>
+<rect x="561" y="86" width="40" height="34" rx="5" fill="none" stroke="#c4b89a" stroke-dasharray="4 3"/>
+<text x="176" y="147.0" text-anchor="end" fill="#24221d" font-weight="600">holiday</text><text x="176" y="164.0" text-anchor="end" fill="#716b5e" font-size="13">known future</text>
+<rect x="193" y="132" width="40" height="34" rx="5" fill="#a8680f" fill-opacity=".85"/>
+<rect x="239" y="132" width="40" height="34" rx="5" fill="#a8680f" fill-opacity=".85"/>
+<rect x="285" y="132" width="40" height="34" rx="5" fill="#a8680f" fill-opacity=".85"/>
+<rect x="331" y="132" width="40" height="34" rx="5" fill="#a8680f" fill-opacity=".85"/>
+<rect x="377" y="132" width="40" height="34" rx="5" fill="#a8680f" fill-opacity=".85"/>
+<rect x="423" y="132" width="40" height="34" rx="5" fill="#a8680f" fill-opacity=".85"/>
+<rect x="469" y="132" width="40" height="34" rx="5" fill="#a8680f" fill-opacity=".85"/>
+<rect x="515" y="132" width="40" height="34" rx="5" fill="#a8680f" fill-opacity=".85"/>
+<rect x="561" y="132" width="40" height="34" rx="5" fill="#a8680f" fill-opacity=".85"/>
+<line x1="512" y1="28" x2="512" y2="178" stroke="#24221d" stroke-dasharray="5 4"/><text x="351.0" y="194" text-anchor="middle" fill="#716b5e">context patches</text><text x="558.0" y="194" text-anchor="middle" fill="#a8680f">horizon</text></g>
+</svg>
