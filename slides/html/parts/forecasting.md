@@ -22,6 +22,19 @@ From one bike counter to the design of the 2026 models.
 
 ---
 
+# Forecasting models multiply, and so do their benchmarks
+
+@img[width=100%, center]{img/forecast_timeline.svg}
+
+@small{
+- Each lab iterates on its own family: TimesFM, Chronos, Moirai, Toto, TiRex.
+- Benchmarks moved from fixed archives to fresh or live data.
+}
+
+<p class="sources">ProbTS @cite{probts} · GIFT-Eval @cite{gifteval} · BOOM @cite{toto} · fev-bench @cite{fevbench} · TS-Arena @cite{tsarena} · TIME @cite{timebench} · FETS @cite{fets} · EnergyBench @cite{energybench}</p>
+
+---
+
 # Forecasting is next-token prediction on numbers
 
 @svg[steps=ts]{img/next_token.svg}
