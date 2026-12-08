@@ -34,8 +34,8 @@
 import pandas as pd
 import tsfm_utils as tu
 
+H = 24 * 7                                     # horizon: a week
 series = pd.read_parquet("my_series.parquet")  # hourly: a target, covariates known in advance
-H = 24 * 7                                                           # horizon: a week
 context = series.loc[:"2026-11-30", "target"].to_numpy()[None]       # (1, T)
 covariates = series.loc[:"2026-12-07", ["cov"]].to_numpy().T[None]   # (1, 1, T + H)
 
