@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 435" font-size="17">
+  <defs><marker id="ad-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#24221d"/></marker></defs>
+  <!-- Pretraining: one small box -->
+  <rect x="10" y="150" width="190" height="100" rx="8" fill="#dbe7df" stroke="#1f6f50" stroke-width="2"/>
+  <text x="105" y="185" text-anchor="middle" fill="#1f6f50" font-weight="600" font-size="20">Pretraining</text>
+  <text x="105" y="210" text-anchor="middle" fill="#716b5e" font-size="15">e.g. self-supervised,</text>
+  <text x="105" y="230" text-anchor="middle" fill="#716b5e" font-size="15">broad data, no labels</text>
+  <!-- In-context learning, below: examples and query in the input, frozen model -->
+  <g id="icl">
+    <path d="M200,220 C245,220 245,327 285,327" fill="none" stroke="#24221d" stroke-width="1.6" marker-end="url(#ad-ah)"/>
+    <g transform="translate(0,232)">
+    <text x="300" y="32" fill="#1f6f50" font-weight="600" font-size="21">In-context learning</text>
+    <text x="990" y="32" text-anchor="end" fill="#24221d" font-size="21"><tspan font-style="italic">ŷ</tspan> = <tspan font-style="italic">F</tspan><tspan baseline-shift="sub" font-size="14">θ</tspan>(<tspan font-style="italic">S</tspan>, <tspan font-style="italic">x</tspan>)</text>
+    <text x="990" y="56" text-anchor="end" fill="#716b5e" font-size="15"><tspan font-style="italic">S</tspan> = {(<tspan font-style="italic">x</tspan><tspan baseline-shift="sub" font-size="14">i</tspan>, <tspan font-style="italic">y</tspan><tspan baseline-shift="sub" font-size="14">i</tspan>)}</text>
+    <text x="300" y="56" fill="#716b5e" font-size="15">examples in the input, no weight update</text>
+    <g font-size="14" text-anchor="middle">
+      <rect x="300" y="75" width="34" height="40" rx="4" fill="#e8e0cb"/><text x="317" y="100" fill="#24221d">x₁</text>
+      <rect x="336" y="75" width="34" height="40" rx="4" fill="#a8680f" fill-opacity=".8"/><text x="353" y="100" fill="#fff">y₁</text>
+      <rect x="380" y="75" width="34" height="40" rx="4" fill="#e8e0cb"/><text x="397" y="100" fill="#24221d">x₂</text>
+      <rect x="416" y="75" width="34" height="40" rx="4" fill="#a8680f" fill-opacity=".8"/><text x="433" y="100" fill="#fff">y₂</text>
+      <rect x="460" y="75" width="34" height="40" rx="4" fill="#e8e0cb"/><text x="477" y="100" fill="#24221d">x₃</text>
+      <rect x="496" y="75" width="34" height="40" rx="4" fill="#a8680f" fill-opacity=".8"/><text x="513" y="100" fill="#fff">y₃</text>
+      <rect x="540" y="75" width="34" height="40" rx="4" fill="#e8e0cb" stroke="#24221d"/><text x="557" y="100" fill="#24221d">x</text>
+      <rect x="576" y="75" width="34" height="40" rx="4" fill="none" stroke="#a8680f" stroke-dasharray="4 3"/><text x="593" y="100" fill="#a8680f">?</text>
+    </g>
+    <line x1="618" y1="95" x2="668" y2="95" stroke="#24221d" stroke-width="1.6" marker-end="url(#ad-ah)"/>
+    <rect x="672" y="70" width="150" height="50" rx="6" fill="#dbe7df" stroke="#1f6f50"/>
+    <text x="747" y="92" text-anchor="middle" fill="#1f6f50" font-weight="600">model</text>
+    <text x="747" y="111" text-anchor="middle" fill="#716b5e" font-size="13">frozen</text>
+    <line x1="822" y1="95" x2="872" y2="95" stroke="#24221d" stroke-width="1.6" marker-end="url(#ad-ah)"/>
+    <rect x="876" y="75" width="40" height="40" rx="4" fill="#a8680f"/><text x="896" y="100" text-anchor="middle" fill="#fff" font-size="14">ŷ</text>
+    <text x="300" y="150" fill="#24221d" font-size="15">e.g. GPT-3 reads “cheese → fromage, otter → loutre, mint →” and writes “menthe”. Forecasters too.</text>
+    <text x="300" y="180" fill="#a8680f" font-size="16" font-weight="600">Pretraining must teach: infer the task from the context alone, on tasks never seen</text>
+    </g>
+  </g>
+  <!-- Probe or fine-tune, on top: labelled data train a head, or all the weights -->
+  <g id="ft">
+    <path d="M200,180 C245,180 245,105 285,105" fill="none" stroke="#24221d" stroke-width="1.6" marker-end="url(#ad-ah)"/>
+    <g transform="translate(0,-200)">
+    <text x="300" y="232" fill="#1f6f50" font-weight="600" font-size="21">Linear probe or fine-tuning</text>
+    <text x="990" y="232" text-anchor="end" fill="#24221d" font-size="21"><tspan font-style="italic">ŷ</tspan> = <tspan font-style="italic">g</tspan><tspan baseline-shift="sub" font-size="14">φ</tspan>(<tspan font-style="italic">f</tspan><tspan baseline-shift="sub" font-size="14">θ</tspan>(<tspan font-style="italic">x</tspan>))</text>
+    <text x="990" y="256" text-anchor="end" fill="#716b5e" font-size="15"><tspan font-style="italic">θ</tspan> frozen (probe) or tuned</text>
+    <text x="300" y="256" fill="#716b5e" font-size="15">a few labels update a small head, or all the weights</text>
+    <g font-size="14" text-anchor="middle">
+      <rect x="300" y="280" width="34" height="50" rx="4" fill="#e8e0cb"/><rect x="306" y="286" width="34" height="50" rx="4" fill="#e8e0cb" stroke="#f5f0e4"/>
+      <text x="323" y="316" fill="#24221d">x, y</text>
+    </g>
+    <line x1="348" y1="305" x2="398" y2="305" stroke="#24221d" stroke-width="1.6" marker-end="url(#ad-ah)"/>
+    <rect x="402" y="280" width="170" height="50" rx="6" fill="#dbe7df" stroke="#1f6f50"/>
+    <text x="487" y="302" text-anchor="middle" fill="#1f6f50" font-weight="600">model</text>
+    <text x="487" y="321" text-anchor="middle" fill="#716b5e" font-size="13">frozen (probe) or updated</text>
+    <line x1="572" y1="305" x2="612" y2="305" stroke="#24221d" stroke-width="1.6" marker-end="url(#ad-ah)"/>
+    <g fill="#1f6f50" fill-opacity=".55">
+      <rect x="616" y="288" width="12" height="34" rx="2"/><rect x="631" y="288" width="12" height="34" rx="2"/><rect x="646" y="288" width="12" height="34" rx="2"/><rect x="661" y="288" width="12" height="34" rx="2"/>
+    </g>
+    <text x="645" y="345" text-anchor="middle" fill="#716b5e" font-size="13">features</text>
+    <line x1="678" y1="305" x2="718" y2="305" stroke="#24221d" stroke-width="1.6" marker-end="url(#ad-ah)"/>
+    <rect x="722" y="285" width="80" height="40" rx="6" fill="#a8680f" fill-opacity=".85"/>
+    <text x="762" y="310" text-anchor="middle" fill="#fff" font-weight="600" font-size="15">head</text>
+    <line x1="802" y1="305" x2="842" y2="305" stroke="#24221d" stroke-width="1.6" marker-end="url(#ad-ah)"/>
+    <text x="852" y="311" fill="#24221d" font-size="16">label</text>
+    <text x="300" y="380" fill="#24221d" font-size="15">e.g. frozen DINOv2 features, a logistic regression on a few labelled images. Same for Mantis, EEG models.</text>
+    <text x="300" y="412" fill="#a8680f" font-size="16" font-weight="600">Pretraining must teach: features general enough that a few labels can read the task</text>
+    </g>
+  </g>
+</svg>

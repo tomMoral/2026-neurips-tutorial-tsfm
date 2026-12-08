@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 230" font-size="15">
+<g id="grid">
+<text x="176" y="55.0" text-anchor="end" fill="#24221d" font-weight="600">bikes</text><text x="176" y="72.0" text-anchor="end" fill="#716b5e" font-size="13">target</text>
+<rect x="193" y="40" width="40" height="34" rx="5" fill="#1f6f50" fill-opacity=".85"/>
+<rect x="239" y="40" width="40" height="34" rx="5" fill="#1f6f50" fill-opacity=".85"/>
+<rect x="285" y="40" width="40" height="34" rx="5" fill="#1f6f50" fill-opacity=".85"/>
+<rect x="331" y="40" width="40" height="34" rx="5" fill="#1f6f50" fill-opacity=".85"/>
+<rect x="377" y="40" width="40" height="34" rx="5" fill="#1f6f50" fill-opacity=".85"/>
+<rect x="423" y="40" width="40" height="34" rx="5" fill="#1f6f50" fill-opacity=".85"/>
+<rect x="469" y="40" width="40" height="34" rx="5" fill="#1f6f50" fill-opacity=".85"/>
+<rect x="515" y="40" width="40" height="34" rx="5" fill="#e8e0cb" stroke="#c4b89a"/><text x="535.0" y="63.0" text-anchor="middle" fill="#716b5e">?</text>
+<rect x="561" y="40" width="40" height="34" rx="5" fill="#e8e0cb" stroke="#c4b89a"/><text x="581.0" y="63.0" text-anchor="middle" fill="#716b5e">?</text>
+<text x="176" y="101.0" text-anchor="end" fill="#24221d" font-weight="600">weather</text><text x="176" y="118.0" text-anchor="end" fill="#716b5e" font-size="13">past only</text>
+<rect x="193" y="86" width="40" height="34" rx="5" fill="#5b8a72" fill-opacity=".85"/>
+<rect x="239" y="86" width="40" height="34" rx="5" fill="#5b8a72" fill-opacity=".85"/>
+<rect x="285" y="86" width="40" height="34" rx="5" fill="#5b8a72" fill-opacity=".85"/>
+<rect x="331" y="86" width="40" height="34" rx="5" fill="#5b8a72" fill-opacity=".85"/>
+<rect x="377" y="86" width="40" height="34" rx="5" fill="#5b8a72" fill-opacity=".85"/>
+<rect x="423" y="86" width="40" height="34" rx="5" fill="#5b8a72" fill-opacity=".85"/>
+<rect x="469" y="86" width="40" height="34" rx="5" fill="#5b8a72" fill-opacity=".85"/>
+<rect x="515" y="86" width="40" height="34" rx="5" fill="none" stroke="#c4b89a" stroke-dasharray="4 3"/>
+<rect x="561" y="86" width="40" height="34" rx="5" fill="none" stroke="#c4b89a" stroke-dasharray="4 3"/>
+<text x="176" y="147.0" text-anchor="end" fill="#24221d" font-weight="600">holiday</text><text x="176" y="164.0" text-anchor="end" fill="#716b5e" font-size="13">known future</text>
+<rect x="193" y="132" width="40" height="34" rx="5" fill="#a8680f" fill-opacity=".85"/>
+<rect x="239" y="132" width="40" height="34" rx="5" fill="#a8680f" fill-opacity=".85"/>
+<rect x="285" y="132" width="40" height="34" rx="5" fill="#a8680f" fill-opacity=".85"/>
+<rect x="331" y="132" width="40" height="34" rx="5" fill="#a8680f" fill-opacity=".85"/>
+<rect x="377" y="132" width="40" height="34" rx="5" fill="#a8680f" fill-opacity=".85"/>
+<rect x="423" y="132" width="40" height="34" rx="5" fill="#a8680f" fill-opacity=".85"/>
+<rect x="469" y="132" width="40" height="34" rx="5" fill="#a8680f" fill-opacity=".85"/>
+<rect x="515" y="132" width="40" height="34" rx="5" fill="#a8680f" fill-opacity=".85"/>
+<rect x="561" y="132" width="40" height="34" rx="5" fill="#a8680f" fill-opacity=".85"/>
+<line x1="512" y1="28" x2="512" y2="178" stroke="#24221d" stroke-dasharray="5 4"/><text x="351.0" y="194" text-anchor="middle" fill="#716b5e">context patches</text><text x="558.0" y="194" text-anchor="middle" fill="#a8680f">horizon</text></g>
+<g id="time"><path d="M213.0,38 Q374.0,0 535.0,38" fill="none" stroke="#1f6f50" stroke-width="1.6"/><path d="M259.0,38 Q397.0,2 535.0,38" fill="none" stroke="#1f6f50" stroke-width="1.6"/><path d="M305.0,38 Q420.0,4 535.0,38" fill="none" stroke="#1f6f50" stroke-width="1.6"/><path d="M351.0,38 Q443.0,6 535.0,38" fill="none" stroke="#1f6f50" stroke-width="1.6"/><path d="M397.0,38 Q466.0,8 535.0,38" fill="none" stroke="#1f6f50" stroke-width="1.6"/><path d="M443.0,38 Q489.0,10 535.0,38" fill="none" stroke="#1f6f50" stroke-width="1.6"/><path d="M489.0,38 Q512.0,12 535.0,38" fill="none" stroke="#1f6f50" stroke-width="1.6"/><text x="618" y="32" fill="#1f6f50" font-weight="600">time attention:</text><text x="618" y="50" fill="#1f6f50">along a row</text></g>
+<g id="variate"><rect x="511" y="34" width="48" height="138" rx="7" fill="none" stroke="#a8680f" stroke-width="3"/><text x="618" y="101.0" fill="#a8680f" font-weight="600">variate attention:</text><text x="618" y="119.0" fill="#a8680f">along a column</text></g>
+<g id="mask"><defs><marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#24221d"/></marker></defs><path d="M498,149.0 C468,119.0 468,87.0 498,61.0" fill="none" stroke="#24221d" stroke-width="2" marker-end="url(#head)"/><text x="618" y="147.0" fill="#24221d" font-weight="600">covariates inform targets,</text><text x="618" y="165.0" fill="#24221d">targets never flow back</text></g>
+</svg>

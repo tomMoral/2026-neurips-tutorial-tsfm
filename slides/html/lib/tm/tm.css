@@ -1,0 +1,176 @@
+/* tm: visual identity and components for reveal.js decks */
+@import url("../vendor/reveal/plugin/highlight/github.css");
+/* Static fonts, vendored: variable fonts print to PDF as heavy outlines */
+@font-face { font-family: "Source Sans 3"; src: url("../vendor/fonts/source-sans-3-latin-400-normal.woff2"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Source Sans 3"; src: url("../vendor/fonts/source-sans-3-latin-400-italic.woff2"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "Source Sans 3"; src: url("../vendor/fonts/source-sans-3-latin-600-normal.woff2"); font-weight: 600; font-style: normal; }
+@font-face { font-family: "Source Sans 3"; src: url("../vendor/fonts/source-sans-3-latin-600-italic.woff2"); font-weight: 600; font-style: italic; }
+@font-face { font-family: "Source Sans 3"; src: url("../vendor/fonts/source-sans-3-latin-700-normal.woff2"); font-weight: 700; font-style: normal; }
+@font-face { font-family: "Source Code Pro"; src: url("../vendor/fonts/source-code-pro-latin-400-normal.woff2"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Source Code Pro"; src: url("../vendor/fonts/source-code-pro-latin-500-normal.woff2"); font-weight: 500; font-style: normal; }
+
+:root {
+  --tm-ink: #24221d;
+  --tm-muted: #716b5e;
+  --tm-paper: #f5f0e4;
+  --tm-primary: #1f6f50;
+  --tm-accent: #a8680f;
+  --tm-tint: #e8e0cb;
+  --tm-line: #d6ccb6;
+  --tm-rule: #c4b89a;
+  --tm-code: #ece5d4;
+  --tm-card: #fbf8f1;
+  --tm-footer: "";
+  --r-background-color: var(--tm-paper);
+}
+
+/* Base */
+.reveal-viewport { background: var(--tm-paper); }
+.reveal { font-family: "Source Sans 3", sans-serif; font-size: 26px; color: var(--tm-ink); line-height: 1.4; }
+.reveal .slides { text-align: left; }
+/* reveal's print mode forces padding 0, hence the second selector */
+.reveal .slides section, html.reveal-print .reveal .slides section { padding: 2rem 2.4rem 2.6rem !important; height: 100%; box-sizing: border-box; }
+/* A stack of vertical slides is only a wrapper: its own padding would shift the slides inside */
+.reveal .slides section.stack, html.reveal-print .reveal .slides section.stack { padding: 0 !important; }
+/* Titles keep their size when a slide is set smaller or larger */
+.reveal h1, .reveal h2 { font-family: inherit; font-size: 32px; font-weight: 600; color: var(--tm-primary); line-height: 1.2; margin: 0 0 .6em; padding-bottom: .3em; border-bottom: 1px solid var(--tm-rule); text-transform: none; letter-spacing: 0; }
+.reveal p { margin: .4em 0; }
+.reveal strong { color: var(--tm-primary); font-weight: 600; }
+.reveal ul { list-style: none; padding-left: 1.2em; margin: .2em 0; }
+.reveal ul > li { position: relative; margin: .25em 0; }
+.reveal ul > li::before { content: "▸"; color: var(--tm-primary); position: absolute; left: -1.05em; top: -.12em; font-size: 1.3em; }
+.reveal ol { padding-left: 1.5em; }
+.reveal ol > li::marker { color: var(--tm-accent); font-weight: 700; font-size: 1.2em; }
+.reveal img { max-width: 100%; max-height: 330px; margin: 0; }
+.reveal pre { width: 100%; box-shadow: none; font-size: .68em; margin: 0; }
+.reveal pre + pre { margin-top: -.2em; }
+.reveal pre code, .reveal .hljs { background: var(--tm-code); }
+.reveal pre code { line-height: 1.35; border-radius: 3px; max-height: none; padding: .7em; }
+.reveal code { font-family: "Source Code Pro", monospace; }
+/* Tables as booktabs: thick top and bottom rules, a thin one under the header */
+.reveal section > table { width: 100%; border-collapse: collapse; border-top: 2px solid var(--tm-ink); border-bottom: 2px solid var(--tm-ink); font-size: .85em; }
+.reveal th { color: var(--tm-primary); text-align: left; font-weight: 600; border-bottom: 1px solid var(--tm-ink); }
+.reveal th, .reveal td { padding: .35em .4em; }
+
+/* Section name, top right, from <section data-kicker="..."> */
+.reveal section[data-kicker]:not(.tm-cover, :has(.tm-section))::before {
+  content: attr(data-kicker); position: absolute; top: .75rem; right: 2.4rem; font-size: 13px; color: var(--tm-accent);
+}
+/* Footer from --tm-footer, set once per talk, on a rule shared with the slide number */
+.reveal .slides section:not(.tm-cover)::after {
+  content: var(--tm-footer); position: absolute; left: 2.4rem; right: 2.4rem; bottom: .7rem; padding-top: .35rem; border-top: 1px solid var(--tm-rule); font-size: 12px; color: var(--tm-muted);
+}
+.reveal .slide-number { background: none; color: var(--tm-muted); font: 12px "Source Sans 3", sans-serif; right: 2.4rem; bottom: .7rem; padding: 0; }
+
+/* Sizes */
+.reveal .tiny { font-size: .6em; }
+.reveal .small { font-size: .8em; }
+.reveal .large { font-size: 1.25em; }
+.reveal .huge { font-size: 1.6em; }
+
+/* Utilities */
+.cols { display: grid; margin: .4em 0; grid-template-columns: var(--cols, 1fr 1fr); gap: 1.6em; align-items: start; }
+.muted { color: var(--tm-muted); font-size: .8em; }
+.alert { color: var(--tm-accent); font-weight: 600; }
+
+/* Cover: <section class="tm-cover" data-kicker="Event"> */
+.reveal .tm-cover, html.reveal-print .reveal .slides section.tm-cover { display: flex !important; flex-direction: column; justify-content: center; }
+.reveal .tm-cover[data-kicker]::before { content: attr(data-kicker); color: var(--tm-accent); font-weight: 600; font-size: 16px; }
+.reveal .tm-cover h1 { font-size: 1.8em; max-width: 80%; margin: .2em 0 .6em; padding-bottom: .5em; border-bottom: 1px solid var(--tm-line); }
+.reveal .tm-logos { position: absolute; right: 2.4rem; bottom: 2rem; display: flex; gap: 1.5rem; align-items: center; }
+.reveal .tm-logos img { height: 3rem; margin: 0; mix-blend-mode: multiply; }
+
+/* > quote in markdown: the takeaway, a plain sentence after an arrow */
+.reveal blockquote {
+  width: auto; box-shadow: none; background: none; border: 0; padding: 0; margin: 1em 0 0;
+  font-style: normal; text-align: left; font-weight: 600; display: block;
+}
+.reveal blockquote p { margin: 0; }
+.reveal blockquote > :first-child::before { content: "⇒ "; color: var(--tm-accent); }
+
+/* <tm-card heading="..." tone="accent|muted">: a block with a tinted heading band. While a class="fragment hot" card is current, its band fills and the other cards fade */
+tm-card {
+  --tone: var(--tm-primary);
+  display: block; background: var(--tm-card); border: 1px solid color-mix(in srgb, var(--tone) 30%, var(--tm-paper)); border-radius: 4px;
+  padding: 0 .7em .5em; font-size: .85em;
+}
+tm-card[tone="accent"] { --tone: var(--tm-accent); }
+tm-card[tone="muted"] { --tone: var(--tm-muted); }
+tm-card::before {
+  content: attr(heading); display: block; margin: 0 -.7em .4em; padding: .3em .7em; border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--tone) 14%, var(--tm-card)); color: var(--tone); font-weight: 600; font-size: 1.1em;
+}
+.reveal tm-card p { margin: 0; }
+.reveal tm-card.fragment.hot { opacity: 1; visibility: inherit; }
+tm-card { transition: opacity .4s, background-color .4s; }
+tm-card::before { transition: background-color .4s, color .4s; }
+.reveal tm-card.hot.current-fragment { background: color-mix(in srgb, var(--tone) 8%, var(--tm-card)); border-color: var(--tone); }
+.reveal tm-card.hot.current-fragment::before { background: var(--tone); color: var(--tm-paper); }
+.reveal section:has(tm-card.hot.current-fragment) tm-card:not(.current-fragment) { opacity: .35; }
+
+/* <tm-flow>: boxes in a row, linked by <tm-edge> arrows drawn one step at a time (see tm.js) */
+tm-flow { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--gap, 5em); align-items: center; margin: 3.5em 0 1.5em; }
+tm-node {
+  position: relative; z-index: 1; display: flex; flex-direction: column; background: var(--tm-paper); border: 1.5px solid var(--tone);
+  border-radius: 3px; padding: .5em .8em; font-size: .7em; font-family: "Source Code Pro", monospace; --tone: var(--tm-primary);
+}
+tm-node[tone="accent"] { --tone: var(--tm-accent); }
+tm-node[tone="muted"] { --tone: var(--tm-muted); }
+tm-node::before { content: attr(heading); color: var(--tone); font: 600 1.3em "Source Sans 3", sans-serif; }
+tm-flow svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+tm-flow path { fill: none; stroke: var(--tm-ink); stroke-width: 1.5; stroke-dasharray: 1; stroke-dashoffset: 0; }
+tm-flow path.head { fill: var(--tm-ink); stroke: none; }
+tm-flow circle { fill: var(--tm-accent); }
+tm-flow text { fill: white; font: 600 15px "Source Sans 3", sans-serif; text-anchor: middle; dominant-baseline: central; }
+.reveal tm-flow g.fragment { opacity: 1; visibility: inherit; }
+.reveal tm-flow g.fragment path { stroke-dashoffset: 1; transition: stroke-dashoffset .8s ease; }
+.reveal tm-flow g.fragment :is(circle, text, .head) { opacity: 0; transition: opacity .3s .6s; }
+.reveal tm-flow g.fragment.visible path { stroke-dashoffset: 0; }
+.reveal tm-flow g.fragment.visible :is(circle, text, .head) { opacity: 1; }
+.reveal img.center { display: block; margin: .5em auto 0; }
+
+/* Numbered blocks as in a paper: @theorem, @lemma, @definition, @remark, @algorithm, @proof */
+.reveal .tm-block { margin: .6em 0; }
+.reveal .tm-block::before { content: attr(data-label) "."; display: block; color: var(--tm-primary); font-weight: 600; }
+.reveal .tm-block p { margin: .2em 0; }
+.reveal .theorem, .reveal .lemma { font-style: italic; }
+.reveal .remark::before, .reveal .proof::before { color: var(--tm-ink); font-weight: 400; font-style: italic; }
+.reveal .proof::after { content: "∎"; display: block; text-align: right; color: var(--tm-muted); }
+/* Algorithms ruled as with algorithm2e */
+.reveal .algorithm { border-top: 1.5px solid var(--tm-ink); border-bottom: 1.5px solid var(--tm-ink); padding-bottom: .3em; }
+.reveal .algorithm::before { border-bottom: 1px solid var(--tm-ink); padding: .15em 0; margin-bottom: .3em; }
+
+/* Figures, citations and references */
+.reveal figure { margin: 0; text-align: center; }
+.reveal figcaption { color: var(--tm-muted); font-size: .7em; margin-top: .3em; }
+.reveal svg.tm-fig { width: 100%; height: auto; max-height: 340px; }
+/* Inlined figures take the deck font, saved with a generic family from matplotlib */
+.reveal svg.tm-fig text { font-family: "Source Sans 3", sans-serif !important; }
+.reveal .cite { color: var(--tm-muted); font-size: .7em; }
+/* A citation written in the title goes to its right end */
+.reveal :is(h1, h2) .cite { float: right; font-size: 14px; font-weight: 400; margin-top: .9em; }
+.reveal ol.references { font-size: .7em; }
+.reveal ol.references li { margin: .4em 0; }
+
+/* @section: an opener with a numbered badge, a subtitle and its references */
+.reveal .tm-section { height: 100%; display: flex; flex-direction: column; justify-content: center; }
+.reveal .tm-section-head {
+  display: flex; align-items: center; gap: .55em; padding-bottom: .35em; border-bottom: 1px solid var(--tm-rule);
+  font-size: 1.7em; font-weight: 600; color: var(--tm-primary); line-height: 1.2;
+}
+.reveal .tm-section-head p { margin: 0; }
+.reveal .tm-num {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 1.4em; height: 1.4em;
+  border-radius: .25em; background: var(--tm-primary); color: var(--tm-paper); font-size: .85em;
+}
+.reveal .tm-section-body { color: var(--tm-muted); margin-top: .6em; }
+.reveal .tm-section-refs { margin-top: 2.5em; }
+.reveal .tm-section-refs > p { color: var(--tm-accent); font-weight: 600; font-size: .8em; margin: 0; }
+
+/* @photo: an image filling one side of the slide, edge to edge, and a statement on the other */
+.reveal .tm-photo { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-columns: 1fr var(--width, 46%); background: var(--tm-paper); }
+.reveal .tm-photo.left { grid-template-columns: var(--width, 46%) 1fr; }
+.reveal .tm-photo > img { grid-row: 1; grid-column: 2; width: 100%; height: 100%; max-height: none; object-fit: cover; }
+.reveal .tm-photo.left > img { grid-column: 1; }
+.reveal .tm-photo > div { grid-row: 1; grid-column: 1; align-self: center; padding: 0 2.4rem; text-align: right; font-size: 1.35em; line-height: 1.3; }
+.reveal .tm-photo.left > div { grid-column: 2; text-align: left; }
