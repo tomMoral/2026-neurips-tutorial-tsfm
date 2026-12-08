@@ -52,9 +52,11 @@ def seizures():
             low = line.lower()
             if "file name" in low:
                 name = line.split(":", 1)[1].strip().replace("PNO", "PN0").removesuffix(".edf").strip()
-            elif "seizure start time" in low or ("start time" in low and "seizure" in low):
+                name = re.sub(r"-$", "-1", name)  # "PN11-.edf"
+                name = name + "-1" if re.fullmatch(r"PN\d\d", name) else name  # "PN01.edf"
+            elif "start time" in low and "registration" not in low:
                 start = CLOCK.search(line.split(":", 1)[1])
-            elif "seizure end time" in low or ("end time" in low and "seizure" in low):
+            elif "end time" in low and "registration" not in low:
                 end = CLOCK.search(line.split(":", 1)[1])
                 out.setdefault(name, []).append((start.groups(), end.groups()))
     return out
@@ -86,7 +88,7 @@ def load_recording(name, events):
     times = []
     for a, b in events:
         on, off = seconds_from(raw.info["meas_date"], a), seconds_from(raw.info["meas_date"], b)
-        if off < on:  # a typo in the list
+        if off < on or off - on > 600:  # a typo in the list (PN00-3: 19.29.29 for 18.29.29, as in tsfm_utils)
             off = on + 60
         times.append((on, off))
         y[(centre >= on) & (centre < off)] = 1

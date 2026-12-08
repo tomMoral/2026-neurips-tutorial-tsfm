@@ -15,9 +15,11 @@ Steps (``python slides/fig/eeg_probing/bci.py STEP``):
 
 - ``main`` (1b): leave-one-subject-out (train on 8 subjects, both sessions), balanced
   accuracy per test subject.
-- ``layers`` (3): the probe on every block, 3 folds of 3 test subjects ([1,4,7], [2,5,8], [3,6,9]).
-- ``efficiency`` (2): the same 3 folds; 1..6 training subjects drawn from the 6 others
-  (at most 5 draws per size), mean over draws and folds.
+- ``noalign``: the same leave-one-subject-out evaluation of the FM probes, CSP and EEGNet
+  on the signals without Euclidean alignment (the recipe of the FM papers).
+- ``layers`` (3): the probe on every block, leave one subject out.
+- ``efficiency`` (2): leave one subject out; 1..8 training subjects drawn from the 8 others
+  (at most 3 draws per size), mean over draws and test subjects.
 """
 import sys
 from itertools import combinations
@@ -31,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import common as cm  # noqa: E402
 
 SFREQ = 200
-FOLDS = [[1, 4, 7], [2, 5, 8], [3, 6, 9]]
+SUBJECTS = list(range(1, 10))  # every evaluation: leave one subject out
 CS = (1e-4, 1e-3, 1e-2, 1e-1, 1.0)
 _DATA = None
 
@@ -102,6 +104,30 @@ def main():
     print(df.groupby("model").score.agg(["mean", "std"]).round(3))
 
 
+def noalign():
+    """Leave one subject out on the raw signals (no EA): FM probes, CSP + LDA, EEGNet."""
+    X, Xea, y, subject, groups, ch = data()
+    feats = {}
+    for name in cm.FM:
+        p = cm.CACHE / f"bci_{name}_noea_final.npy"
+        if not p.exists():
+            np.save(p, cm.extract(name, X, SFREQ, ch, keep_layers=False)["final"])
+        feats[name] = cm.flat(np.load(p))
+    rows = []
+    for s in range(1, 10):
+        tr, te = np.flatnonzero(subject != s), np.flatnonzero(subject == s)
+        out = {name: cm.logreg_probe(F[tr], y[tr], subject[tr], F[te], Cs=CS)[0] for name, F in feats.items()}
+        out["CSP + LDA"] = cm.csp_lda_fit_predict(X[tr], y[tr], X[te], SFREQ)
+        out["EEGNet"] = cm.eegnet_fit_predict(X[tr], y[tr], X[te], SFREQ, 2, steps=3000, min_epochs=30, max_epochs=300)
+        for name, pred in out.items():
+            rows.append(dict(task="motor imagery", model=name, fold=s, alignment="none",
+                             score=balanced_accuracy_score(y[te], pred)))
+        print("subject", s, {k: round(balanced_accuracy_score(y[te], v), 3) for k, v in out.items()}, flush=True)
+    df = pd.DataFrame(rows)
+    df.to_csv(cm.OUT / "results_bci_noalign.csv", index=False, float_format="%.4f")
+    print(df.groupby("model").score.agg(["mean", "std"]).round(3))
+
+
 def layers():
     X, Xea, y, subject, groups, ch = data()
     rows = []
@@ -109,24 +135,24 @@ def layers():
         L = features(name, layers=True)
         for layer in range(L.shape[1]):
             F = cm.flat(np.asarray(L[:, layer], dtype=np.float32))
-            for k, f in enumerate(FOLDS):
-                tr, te = np.flatnonzero(~np.isin(subject, f)), np.flatnonzero(np.isin(subject, f))
+            for k in SUBJECTS:
+                tr, te = np.flatnonzero(subject != k), np.flatnonzero(subject == k)
                 pred, C = cm.logreg_probe(F[tr], y[tr], subject[tr], F[te], Cs=CS)
                 rows.append(dict(task="motor imagery", model=name, layer=layer, n_layers=L.shape[1] - 1, fold=k,
                                  score=balanced_accuracy_score(y[te], pred), C=C))
-            print(name, layer, round(np.mean([r["score"] for r in rows[-3:]]), 3), flush=True)
+            print(name, layer, round(np.mean([r["score"] for r in rows[-9:]]), 3), flush=True)
     pd.DataFrame(rows).to_csv(cm.OUT / "results_layers_bci.csv", index=False, float_format="%.4f")
 
 
-def efficiency(max_draws=5):
+def efficiency(max_draws=3):
     X, Xea, y, subject, groups, ch = data()
     feats = all_features()
     rng = np.random.default_rng(cm.SEED)
     rows = []
-    for k, f in enumerate(FOLDS):
-        pool = [s for s in range(1, 10) if s not in f]
-        te = np.flatnonzero(np.isin(subject, f))
-        for n in range(1, 7):
+    for k in SUBJECTS:
+        pool = [s for s in SUBJECTS if s != k]
+        te = np.flatnonzero(subject == k)
+        for n in range(1, 9):
             combos = list(combinations(pool, n))
             pick = rng.choice(len(combos), min(max_draws, len(combos)), replace=False)
             for draw, c in enumerate(pick):
@@ -140,8 +166,45 @@ def efficiency(max_draws=5):
         pd.DataFrame(rows).to_csv(cm.OUT / "results_efficiency_bci.csv", index=False, float_format="%.4f")
 
 
+def control():
+    """EEGNet on the 8-30 Hz band only (EA signals): without the slow (ocular) components."""
+    from mne.filter import filter_data
+
+    X, Xea, y, subject, groups, ch = data()
+    Xb = filter_data(Xea.astype(float), SFREQ, 8, 30, verbose=False).astype(np.float32)
+    rows = []
+    for s in range(1, 10):
+        tr, te = np.flatnonzero(subject != s), np.flatnonzero(subject == s)
+        pred = cm.eegnet_fit_predict(Xb[tr], y[tr], Xb[te], SFREQ, 2, steps=3000, min_epochs=30, max_epochs=300)
+        rows.append(dict(task="motor imagery", model="EEGNet 8-30 Hz", fold=s, score=balanced_accuracy_score(y[te], pred)))
+        print(s, round(rows[-1]["score"], 3), flush=True)
+    df = pd.DataFrame(rows)
+    df.to_csv(cm.OUT / "results_bci_eegnet_band.csv", index=False, float_format="%.4f")
+    print(df.score.agg(["mean", "std"]).round(3))
+
+
+def control_fm():
+    """The FM probes on the 8-30 Hz band only (EA signals, then band-pass): how much comes from slow components."""
+    from mne.filter import filter_data
+
+    X, Xea, y, subject, groups, ch = data()
+    Xb = filter_data(Xea.astype(float), SFREQ, 8, 30, verbose=False).astype(np.float32)
+    rows = []
+    for name in cm.FM:
+        p = cm.CACHE / f"bci_{name}_band830_final.npy"
+        if not p.exists():
+            np.save(p, cm.extract(name, Xb, SFREQ, ch, keep_layers=False)["final"])
+        F = cm.flat(np.load(p))
+        for s in range(1, 10):
+            tr, te = np.flatnonzero(subject != s), np.flatnonzero(subject == s)
+            pred, _ = cm.logreg_probe(F[tr], y[tr], subject[tr], F[te], Cs=CS)
+            rows.append(dict(task="motor imagery", model=f"{name} 8-30 Hz", fold=s, score=balanced_accuracy_score(y[te], pred)))
+        print(name, round(np.mean([r["score"] for r in rows[-9:]]), 3), flush=True)
+    pd.DataFrame(rows).to_csv(cm.OUT / "results_bci_fm_band.csv", index=False, float_format="%.4f")
+
+
 if __name__ == "__main__":
     import mne
 
     mne.set_log_level("ERROR")
-    {"main": main, "layers": layers, "efficiency": efficiency}[sys.argv[1]]()
+    {"main": main, "noalign": noalign, "layers": layers, "efficiency": efficiency, "control": control, "control_fm": control_fm}[sys.argv[1]]()

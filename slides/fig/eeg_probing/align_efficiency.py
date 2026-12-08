@@ -11,6 +11,10 @@ unsupervised alignment of the signals is another way to help, for any model.
   mapped to the barycentre of the spectra of all 76 subjects: unsupervised, no label used).
   FM probes, EEGNet.
 
+- ``sleep_trainref``: the same sleep draws, with CMMN as in Gnassounou et al. (2023): the
+  reference is the barycentre of the *training* subjects of each draw; the training and test
+  subjects are mapped to it, and the FM features are extracted again for each draw.
+
 Probes: StandardScaler + logistic regression, C by inner 3-fold CV (``common.logreg_probe``).
 EEGNet: at least 3000 gradient steps (``common.eegnet_fit_predict``).
 
@@ -85,6 +89,39 @@ def run_sleep():
             save(rows, "sleep staging")
 
 
+def run_sleep_trainref():
+    import sleep
+    import tsfm_utils as tu
+
+    X, y, subject, age = cm.load_sleep()
+    subjects = np.unique(subject)
+    s_age = pd.Series(age).groupby(subject).first().loc[subjects].values
+    order = subjects[np.argsort(s_age)]
+    test_subj = order[1::4][:19].tolist() + [order[-1]]
+    pool = np.setdiff1d(subjects, test_subj)
+    rng = np.random.default_rng(cm.SEED)  # the same draws as run_sleep
+    rows = []
+    for n in N_TRAIN:
+        for draw in range(N_DRAWS):
+            chosen = rng.choice(pool, n, replace=False)
+            idx = np.flatnonzero(np.isin(subject, np.concatenate([chosen, test_subj])))
+            Xm = tu.cmmn(X[idx], subject[idx], reference=chosen).astype(np.float32)
+            ys, ss = y[idx], subject[idx]
+            tr, te = np.flatnonzero(np.isin(ss, chosen)), np.flatnonzero(~np.isin(ss, chosen))
+            out = {}
+            for m in EEG_FM:
+                ch = sleep.CH_LABRAM if m == "LaBraM" else sleep.CH_REVE
+                F = cm.flat(cm.extract(m, Xm, sleep.SFREQ, ch, keep_layers=False, batch_size=256)["final"])
+                out[m] = cm.logreg_probe(F[tr], ys[tr], ss[tr], F[te])[0]
+            out["EEGNet"] = cm.eegnet_fit_predict(Xm[tr], ys[tr], Xm[te], sleep.SFREQ, 5, steps=3000, max_epochs=200,
+                                                  seed=draw)
+            for m, pred in out.items():
+                rows.append(dict(task="sleep staging, CMMN on training subjects", model=m, alignment="aligned",
+                                 n_subjects=n, draw=draw, fold=-1, score=balanced_accuracy_score(ys[te], pred)))
+            print("sleep trainref", n, draw, {r["model"]: round(r["score"], 3) for r in rows[-4:]}, flush=True)
+            save(rows, "sleep staging, CMMN on training subjects")
+
+
 def run_bci():
     import bci
 
@@ -123,4 +160,4 @@ if __name__ == "__main__":
     mne.set_log_level("ERROR")
     steps = sys.argv[1:] or ["sleep", "bci"]
     for step in steps:
-        {"sleep": run_sleep, "bci": run_bci}[step]()
+        {"sleep": run_sleep, "sleep_trainref": run_sleep_trainref, "bci": run_bci}[step]()

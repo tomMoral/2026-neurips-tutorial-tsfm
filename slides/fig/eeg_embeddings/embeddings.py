@@ -62,9 +62,10 @@ CACHE.mkdir(parents=True, exist_ok=True)
 SEED = 0
 SFREQ = 100
 N_PCA = 64
-MODELS = ["Band power", "EEGNet", "LaBraM", "CBraMod", "REVE", "Mantis"]
+MODELS = ["EEGNet", "LaBraM", "CBraMod", "REVE", "Mantis"]  # band power: see --metrics
 FOUNDATION = ["LaBraM", "CBraMod", "REVE", "Mantis"]
 N2 = tu.SLEEP_STAGES.index("N2")
+REVE_RECIPE = "z joint, per-channel mean"
 DEVICE = tu.DEVICE
 
 INK, MUTED, PRIMARY, ACCENT, RULE = "#24221d", "#716b5e", "#1f6f50", "#a8680f", "#c4b89a"
@@ -449,6 +450,78 @@ def shift_figure(df):
     plt.close(fig)
 
 
+def _tsne(Z, path):
+    if path.exists():
+        return np.load(path)
+    E = TSNE(perplexity=30, init="pca", random_state=SEED).fit_transform(reduce(Z, 50))
+    np.save(path, E)
+    return E
+
+
+def _panel(ax, E, colors, rng):
+    order = rng.permutation(len(E))
+    ax.scatter(*E[order].T, s=1.2, c=np.asarray(colors, dtype=object)[order].tolist(), lw=0, rasterized=True)
+    ax.set_xticks([]), ax.set_yticks([])
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+
+
+def tsne_maps(embeddings, y, subject, night, variant, per_recording=120, per_subject_n2=200):
+    """t-SNE of each model (PCA 50 first, perplexity 30, seed 0), one figure per colouring.
+
+    Main maps: ``per_recording`` random epochs of each night of each subject (both nights).
+    N2 map: ``per_subject_n2`` N2 epochs of night 1 of each subject, its own t-SNE.
+    """
+    rng = np.random.default_rng(SEED)
+    rec = subject * 10 + night
+    idx = np.sort(np.concatenate([rng.choice(np.flatnonzero(rec == r), per_recording, replace=False)
+                                  for r in np.unique(rec)]))
+    n2 = np.flatnonzero((night == 1) & (y == N2))
+    idx_n2 = np.sort(np.concatenate([rng.choice(n2[subject[n2] == s], min(per_subject_n2, (subject[n2] == s).sum()),
+                                                replace=False) for s in np.unique(subject)]))
+    young_subjects = set(np.unique(subject[subject < 20]))
+    sc = subject_colors(np.unique(subject), young_subjects)
+    age_colors = {True: plt.get_cmap("winter")(0.35), False: plt.get_cmap("autumn")(0.2)}
+    maps = {m: _tsne(embeddings[m][idx], CACHE / f"tsne2_{m.replace(' ', '_')}_{variant}.npy") for m in MODELS}
+    maps_n2 = {m: _tsne(embeddings[m][idx_n2], CACHE / f"tsne2_N2_{m.replace(' ', '_')}_{variant}.npy") for m in MODELS}
+
+    def dot(c, label):
+        return plt.Line2D([], [], ls="", marker="o", ms=4, color=c, label=label)
+
+    colorings = {
+        "subject": (maps, idx, lambda i: [sc[s] for s in subject[i]],
+                    [dot(plt.get_cmap("winter")(0.4), "young subjects (cool colours)"),
+                     dot(plt.get_cmap("autumn")(0.4), "old subjects (warm colours)")]),
+        "stage": (maps, idx, lambda i: [STAGE_COLORS[tu.SLEEP_STAGES[k]] for k in y[i]],
+                  [dot(c, k) for k, c in STAGE_COLORS.items()]),
+        "age": (maps, idx, lambda i: [age_colors[s < 20] for s in subject[i]],
+                [dot(age_colors[True], "25-34 years"), dot(age_colors[False], "85-101 years")]),
+        "N2_subject": (maps_n2, idx_n2, lambda i: [sc[s] for s in subject[i]],
+                       [dot(plt.get_cmap("winter")(0.4), "young subjects (cool colours)"),
+                        dot(plt.get_cmap("autumn")(0.4), "old subjects (warm colours)")]),
+    }
+    fig_all, axes_all = plt.subplots(len(colorings), len(MODELS), figsize=(9.5, 1.9 * len(colorings)))
+    for row, (key, (mp, ii, colour, handles)) in enumerate(colorings.items()):
+        fig, axes = plt.subplots(1, len(MODELS), figsize=(9.5, 2.2))
+        for j, m in enumerate(MODELS):
+            cols = colour(ii)
+            for ax in (axes[j], axes_all[row, j]):
+                _panel(ax, mp[m], cols, np.random.default_rng(SEED))
+            axes[j].set_title(m, fontsize=10, color=PRIMARY)
+            if row == 0:
+                axes_all[row, j].set_title(m, fontsize=10, color=PRIMARY)
+        axes_all[row, 0].set_ylabel(key.replace("_", " ").replace("N2 subject", "N2 only,\nby subject"), fontsize=9)
+        fig.legend(handles=handles, loc="lower center", ncol=len(handles), frameon=False, fontsize=8,
+                   bbox_to_anchor=(0.5, -0.08))
+        fig.subplots_adjust(wspace=0.05)
+        fig.savefig(OUT / f"tsne_{key}_{variant}.pdf", dpi=200)
+        plt.close(fig)
+    fig_all.subplots_adjust(wspace=0.05, hspace=0.08)
+    fig_all.savefig(OUT / f"tsne_overview_{variant}.png", dpi=130, transparent=False, facecolor="white")
+    plt.close(fig_all)
+    print(f"  t-SNE maps ({variant}) saved", flush=True)
+
+
 # --- Main -------------------------------------------------------------------
 
 def main():
@@ -480,8 +553,7 @@ def main():
     y, subject, young = y_all[first], subject_all[first], young_all[first]
     y2, subject2 = y_all[~first], subject_all[~first]
     train_young = np.flatnonzero(train_all[first])
-    test_young = np.flatnonzero(first & young_all & ~train_all & (night_all == 1))
-    test_young = np.searchsorted(np.flatnonzero(first), test_young)
+    test_young = np.flatnonzero(young & ~train_all[first])
 
     # Step 1: extraction choices, on the raw signals of night 1
     variants = {v: {m: variants_cached(m, np.asarray(Xv), v) for m in FOUNDATION} for v, Xv in signals.items()}
@@ -495,11 +567,13 @@ def main():
     choices = pd.DataFrame(rows)
     choices.to_csv(OUT / "extraction_choices.csv", index=False, float_format="%.4f")
     chosen = choices.loc[choices.groupby("model")["stage, across subjects"].idxmax()].set_index("model")["extraction"]
+    # REVE: its variants are tied (within 0.005); keep the REVE recipe, as in the BCI part of the deck
+    chosen["REVE"] = REVE_RECIPE
     print(choices.round(3).to_string(), "\nchosen:", chosen.to_dict(), flush=True)
 
     embeddings = {}
     for v, Xv in signals.items():
-        e = {"Band power": tu.band_power(np.asarray(Xv), SFREQ)}
+        e = {}
         e["EEGNet"], pred = eegnet_features(np.asarray(Xv), y_all, train_all, v)
         np.save(CACHE / f"eegnet_pred_nights_{v}.npy", pred)
         for m in FOUNDATION:
@@ -507,6 +581,10 @@ def main():
         embeddings[v] = e
     del signals
 
+    for v in embeddings:
+        tsne_maps(embeddings[v], y_all, subject_all, night_all, v)
+    if "--metrics" not in sys.argv:  # the probes and clustering, paused for now
+        return
     rows = []
     for v in embeddings:
         for m in MODELS:
@@ -525,17 +603,9 @@ def main():
     df.to_csv(OUT / "results.csv", index=False, float_format="%.4f")
     with pd.option_context("display.width", 250, "display.max_columns", 50, "display.max_rows", 100):
         print(df.drop(columns="extraction").round(3).set_index(["variant", "model"]).T)
-
-    for v in embeddings:
-        tsne_figure({m: embeddings[v][m][first] for m in MODELS}, y, subject, young, v)
     bar_figure(df)
     cmmn_figure(df)
     shift_figure(df)
-    raw = df[df.variant == "raw"]
-    for x in ["subject ID", "subject ID (night 2)"]:
-        for col in ["gap within - across", "drop young - old"]:
-            print(f"corr({x}, {col}) = {np.corrcoef(raw[x], raw[col])[0, 1]:.2f}")
-
 
 if __name__ == "__main__":
     main()

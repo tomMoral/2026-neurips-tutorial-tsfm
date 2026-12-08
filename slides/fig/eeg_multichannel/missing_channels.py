@@ -30,12 +30,18 @@ for every model), or a whole region (left hemisphere, central row).
      a missing electrode gets its mean on the training set.
 
 2. Mellot et al. pipeline: the missing electrodes are interpolated back to the
-   full montage by field interpolation (MNE ``interpolate_bads(method="MNE")``:
-   minimum norm on a spherical head model), then 8-30 Hz, Ledoit-Wolf
-   covariances, Riemannian re-centering per subject and session (unsupervised),
-   tangent space and logistic regression, trained on the full montage. pyriemann
-   is not used: the few steps are written below. Sanity line: the same pipeline
-   with spherical splines.
+   full montage by field interpolation, as in their paper: a forward model of
+   canonical sources (fsaverage cortex, ico-5, fixed orientations, 3-layer BEM,
+   standard 10-05 positions), the present electrodes mapped to the sources by
+   minimum norm with a Tikhonov regularisation of 1e-3, then to the missing
+   electrodes (in average reference). MNE's own ``interpolate_bads(method="MNE")``
+   uses a sphere model, and on these 22 central electrodes it gave interpolated
+   channels anti-correlated with the truth in average reference, so it is not
+   used. Then common average reference, 8-30 Hz, Ledoit-Wolf covariances,
+   Riemannian re-centering per subject and session (unsupervised), tangent space
+   and logistic regression, trained on the full montage. pyriemann is not
+   installed: the few steps are written below. Sanity line: the same pipeline
+   with spherical splines (MNE ``interpolate_bads``).
 
 Secondary (``--finetune``): the three foundation models fine-tuned cross-subject
 (10 epochs, head on features pooled over the electrodes, no alignment), fed
@@ -108,22 +114,66 @@ def masks():
 
 
 def splits(subject, session):
-    """(evaluation, name, train mask, test mask): 9 within-subject and 3 cross-subject splits."""
+    """(evaluation, name, train mask, test mask): 9 within-subject and 9 cross-subject (leave one subject out) splits."""
     out = [("within", f"S{s}", (subject == s) & (session == 0), (subject == s) & (session == 1))
            for s in range(1, 10)]
-    out += [("cross", f"fold{i}", ~np.isin(subject, f), np.isin(subject, f)) for i, f in enumerate(FOLDS)]
+    out += [("cross", f"S{s}", subject != s, subject == s) for s in range(1, 10)]
     return out
 
 
-def interpolate(X, missing, method, sfreq=SFREQ):
-    """Interpolate the ``missing`` electrodes of ``X`` (n, 22, t): "MNE" (field) or "spline"."""
+_LEADFIELD = None
+
+
+def leadfield():
+    """EEG lead field of the 22 electrodes on fsaverage, (22, n_sources), fixed orientations."""
+    global _LEADFIELD
+    if _LEADFIELD is None:
+        path = CACHE / "leadfield_fsaverage.npy"
+        if not path.exists():
+            import os
+
+            import mne
+
+            subjects = mne.datasets.fetch_fsaverage(verbose=False)
+            info = mne.create_info(CH, SFREQ, "eeg")
+            info.set_montage("standard_1005")
+            fwd = mne.make_forward_solution(
+                info, trans="fsaverage", src=os.path.join(subjects, "bem", "fsaverage-ico-5-src.fif"),
+                bem=os.path.join(subjects, "bem", "fsaverage-5120-5120-5120-bem-sol.fif"), eeg=True, meg=False)
+            fwd = mne.convert_forward_solution(fwd, surf_ori=True, force_fixed=True, use_cps=True)
+            np.save(path, fwd["sol"]["data"])
+        _LEADFIELD = np.load(path)
+    return _LEADFIELD
+
+
+def car(X):
+    return X - X.mean(1, keepdims=True)
+
+
+def interpolate(X, missing, method, sfreq=SFREQ, reg=1e-3):
+    """``X`` (n, 22, t) with the ``missing`` electrodes rebuilt, in common average reference.
+
+    ``method="field"``: minimum-norm field interpolation through the fsaverage
+    sources (Mellot et al.); ``"spline"``: spherical splines (MNE).
+    """
+    if method == "field":
+        G = leadfield()
+        mi = [CH.index(c) for c in missing]
+        pi = [i for i in range(len(CH)) if i not in mi]
+        ref = G[pi].mean(0)  # everything in the average reference of the present electrodes
+        Gp, Gm = G[pi] - ref, G[mi] - ref
+        K = Gp @ Gp.T
+        W = Gm @ Gp.T @ np.linalg.inv(K + reg * np.trace(K) / len(pi) * np.eye(len(pi)))
+        Z = X - X[:, pi].mean(1, keepdims=True)
+        Z[:, mi] = np.einsum("mp,npt->nmt", W, Z[:, pi])
+        return car(Z).astype(np.float32)
     import mne
 
     epochs = mne.EpochsArray(X.astype(float) * 1e-6, mne.create_info(CH, sfreq, "eeg"), verbose=False)
     epochs.set_montage("standard_1005")
     epochs.info["bads"] = list(missing)
     epochs.interpolate_bads(reset_bads=True, method={"eeg": method}, verbose=False)
-    return (epochs.get_data() * 1e6).astype(np.float32)
+    return car(epochs.get_data() * 1e6).astype(np.float32)
 
 
 # --- SPD matrices -------------------------------------------------------------
@@ -145,11 +195,11 @@ def riemann_mean(C, n_iter=20):
 
 
 def riemann_features(X, groups):
-    """8-30 Hz, Ledoit-Wolf covariances, re-centered per group, in the tangent space at identity."""
+    """Common average, 8-30 Hz, Ledoit-Wolf covariances, re-centered per group, tangent space at identity."""
     from mne.filter import filter_data
     from sklearn.covariance import ledoit_wolf
 
-    Xb = filter_data(X.astype(float), SFREQ, 8, 30, verbose=False)
+    Xb = filter_data(car(X).astype(float), SFREQ, 8, 30, verbose=False)
     C = np.stack([ledoit_wolf(x.T)[0] for x in Xb])
     for g in np.unique(groups):
         m = groups == g
@@ -347,7 +397,7 @@ def run():
             F = encoders.montage_features(name, X, groups, kept)
             feats[f"{name}, attentive"] = feats[f"{name}, per electrode"] = F
         if missing:
-            feats[MELLOT] = riemann_features(interpolate(X, missing, "MNE"), groups)
+            feats[MELLOT] = riemann_features(interpolate(X, missing, "field"), groups)
             feats[SPLINE] = riemann_features(interpolate(X, missing, "spline"), groups)
         else:
             feats[MELLOT] = feats[SPLINE] = R
@@ -456,7 +506,7 @@ def plot():
     s = summarize(pd.read_csv(OUT / "results.csv"))
     probes = {"attentive": "FM read-out: attentive, montage-free", "per electrode": "FM read-out: 22 slots, mean-imputed"}
     for suffix, cols in {"": ["attentive", "per electrode"], "_attentive": ["attentive"]}.items():
-        fig, axes = plt.subplots(2, len(cols), figsize=(3.3 * len(cols) + .3, 3.6), sharex=True, sharey=True,
+        fig, axes = plt.subplots(2, len(cols), figsize=(3.4 * len(cols), 3.3), sharex=True, sharey=True,
                                  squeeze=False)
         for i, ev in enumerate(["within", "cross"]):
             for ax, probe in zip(axes[i], cols):
@@ -472,8 +522,9 @@ def plot():
                     ax.set_xlabel("electrodes removed at test time (%)", fontsize=7.5)
             axes[i, 0].set_ylabel(f"{ev}-subject\nbalanced accuracy", fontsize=7.5)
         handles, labels = axes[0, 0].get_legend_handles_labels()
-        fig.legend(handles, labels, frameon=False, fontsize=7, loc="center left", bbox_to_anchor=(1, .5))
-        fig.tight_layout(h_pad=.6)
+        fig.tight_layout(h_pad=.6, rect=(0, .07, 1, 1))
+        fig.legend(handles, labels, frameon=False, fontsize=7, loc="lower center", ncol=3,
+                   bbox_to_anchor=(.5, -.03))
         fig.savefig(OUT / f"missing_channels{suffix}.pdf")
 
     table = s.pivot_table(index=["evaluation", "model"], columns=["kind", "fraction"], values="mean").round(3)

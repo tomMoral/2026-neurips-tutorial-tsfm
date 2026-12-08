@@ -7,9 +7,13 @@ CBraMod, REVE, Mantis embeddings (representations of embeddings.py / age_shift.p
 Per test subject: balanced accuracy, recall of each stage, median margin of N3 (logit of
 N3 minus the best other, on true N3 epochs).
 
+With ``cmmn``, the signals are first mapped by CMMN (one filter per subject) to the
+barycentre of the spectra of the 20 young subjects (the old ones are never in the
+reference; the young test subjects are, without their labels).
+
 Run from the repository root, with the ml-time-series environment:
 
-    python slides/fig/eeg_embeddings/age_curve.py
+    python slides/fig/eeg_embeddings/age_curve.py [cmmn]
 """
 import sys
 from pathlib import Path
@@ -75,8 +79,27 @@ def margin_n3(L, y, mask):
     return np.median(L[:, N3] - other)
 
 
+VARIANT = sys.argv[1] if len(sys.argv) > 1 else "raw"
+SUFFIX = "" if VARIANT == "raw" else f"_{VARIANT}"
+
+
+def cmmn_all(X, subject, age):
+    path = CACHE / "all_night1_X_cmmn.npy"
+    if not path.exists():
+        np.save(path, tu.cmmn(X, subject, reference=np.unique(subject[age <= 34])).astype(np.float32))
+    return np.load(path, mmap_mode="r")
+
+
 def main():
     X, y, subject, age, feats = load_all()
+    if VARIANT == "cmmn":
+        X = cmmn_all(X, subject, age)
+        for m in A.FM:
+            p = CACHE / f"all_night1_cmmn_{m}.npy"
+            if not p.exists():
+                np.save(p, W.embed(m, X))
+                print(f"embedded {m}", flush=True)
+            feats[m] = np.load(p)
     print(f"{len(np.unique(subject))} subjects, {len(y)} epochs", flush=True)
     print(pd.crosstab(pd.cut(age, [20, 40, 62, 80, 105]), y), flush=True)
     young_subj = np.unique(subject[age <= 34])
@@ -100,13 +123,13 @@ def main():
                 rows.append(r)
         print(f"split {k} done", flush=True)
     df = pd.DataFrame(rows)
-    df.to_csv(OUT / "age_curve.csv", index=False, float_format="%.4f")
+    df.to_csv(OUT / f"age_curve{SUFFIX}.csv", index=False, float_format="%.4f")
     report(df)
     figure(df)
 
 
 def eegnet(X, y, train, k):
-    path = CACHE / f"agecurve_eegnet_{k}.npz"
+    path = CACHE / f"agecurve_eegnet{SUFFIX}_{k}.npz"
     if path.exists():
         d = np.load(path)
         return d["pred"], d["Z"]
@@ -128,14 +151,14 @@ def report(df):
     cols = ["bacc", "recall W", "recall N1", "recall N2", "recall N3", "recall REM", "margin N3"]
     with pd.option_context("display.width", 250, "display.max_columns", 30):
         for c in cols:
-            t = per.pivot_table(index="model", columns="group", values=c, observed=True).loc[MODELS]
+            t = per.pivot_table(index="model", columns="group", values=c, observed=True).reindex(MODELS)
             print(f"\n{c} (mean over subjects)\n", t.round(2))
         sub = per.groupby(["model", "group"], observed=True).size().unstack()
         print("\nsubjects per group\n", sub.iloc[0])
         # slope of the accuracy with age among the 50-101 y, per split
         sl = d[d.age >= 50].groupby(["model", "split"]).apply(lambda g: np.polyfit(g.age, g.bacc, 1)[0] * 10)
         print("\nbalanced acc per decade, 50-101 y (mean ± std over splits)\n",
-              sl.groupby("model").agg(["mean", "std"]).loc[MODELS].round(3))
+              sl.groupby("model").agg(["mean", "std"]).reindex(MODELS).round(3))
 
 
 def figure(df):
@@ -152,9 +175,66 @@ def figure(df):
     axes[1].set(xlabel="age (years)", ylabel="N3 recall (per subject)")
     axes[0].legend(frameon=False, fontsize=7)
     fig.tight_layout()
-    fig.savefig(OUT / "age_curve.pdf", dpi=200)
+    fig.savefig(OUT / f"age_curve{SUFFIX}.pdf", dpi=200)
+    plt.close(fig)
+
+
+
+# --- Slide figures (from the two CSVs): python age_curve.py figures ----------
+
+COLORS = {"EEGNet end-to-end": "#716b5e", "EEGNet frozen + probe": "#b9b1a0", "LaBraM + probe": "#3b6fa8",
+          "CBraMod + probe": "#1f6f50", "REVE + probe": "#a8680f", "Mantis + probe": "#8a4f9e"}
+SHORT = {m: m.replace(" + probe", "").replace("EEGNet end-to-end", "EEGNet e2e")
+         .replace("EEGNet frozen", "EEGNet frozen + LP") for m in MODELS}
+
+
+SLIDE_MODELS = [m for m in MODELS if m != "EEGNet frozen + probe"]
+
+
+def slide_figures():
+    dfs = {v: with_bins(pd.read_csv(OUT / f"age_curve{s}.csv")) for v, s in [("raw", ""), ("cmmn", "_cmmn")]}
+    # 1. balanced accuracy against age, raw and CMMN
+    fig, axes = plt.subplots(1, 2, figsize=(9.5, 3.2), sharey=True)
+    for ax, (v, d) in zip(axes, dfs.items()):
+        g = d.groupby(["model", "group", "split"], observed=True).agg(bacc=("bacc", "mean"), age=("age", "mean"))
+        g = g.groupby(["model", "group"], observed=True).agg(m=("bacc", "mean"), s=("bacc", "std"), age=("age", "mean"))
+        for name in SLIDE_MODELS:
+            r = g.loc[name]
+            lw = 2.2 if "EEGNet end" in name or "Mantis" in name or "REVE" in name else 1.3
+            ax.errorbar(r.age, r.m, r.s, color=COLORS[name], lw=lw, marker="o", ms=3.5, capsize=2, label=SHORT[name])
+        ax.set_title("raw signals" if v == "raw" else "after CMMN (one filter per subject)", fontsize=10, color=E.PRIMARY)
+        ax.set_xticks([b[0] + (b[1] - b[0]) / 2 for b in BINS], [f"{b[2]}\n({n})" for b, n in zip(BINS, [20, 21, 19, 16])])
+        ax.set_xlabel("age group (subjects)")
+        ax.axhline(0.2, color=E.MUTED, ls=":", lw=1)
+        ax.grid(axis="y", color=E.RULE, lw=0.4)
+    axes[0].set(ylabel="stage balanced acc.", ylim=(0.4, 0.76))
+    axes[1].legend(frameon=False, fontsize=7.5, loc="lower left")
+    fig.tight_layout()
+    fig.savefig(OUT / "age_curve_compare.pdf")
+    plt.close(fig)
+
+    # 2. recall per stage, 85-101 y, against the young test subjects, raw and CMMN
+    fig, axes = plt.subplots(1, 2, figsize=(9.5, 3.1), sharey=True)
+    x = np.arange(len(STAGES))
+    w = 0.8 / len(SLIDE_MODELS)
+    for ax, (v, d) in zip(axes, dfs.items()):
+        per = d.groupby(["model", "group", "subject"], observed=True).mean(numeric_only=True)
+        per = per.groupby(["model", "group"], observed=True).mean()
+        for i, name in enumerate(SLIDE_MODELS):
+            young = per.loc[(name, "25-34"), [f"recall {s}" for s in STAGES]].values
+            old = per.loc[(name, "85-101"), [f"recall {s}" for s in STAGES]].values
+            ax.bar(x + (i - (len(SLIDE_MODELS) - 1) / 2) * w, old, w, color=COLORS[name], label=SHORT[name])
+            ax.scatter(x + (i - (len(SLIDE_MODELS) - 1) / 2) * w, young, marker="_", s=30, color=E.INK, lw=1, zorder=3)
+        ax.set_xticks(x, STAGES)
+        ax.set_title(("raw signals" if v == "raw" else "after CMMN") + ": recall at 85-101 y", fontsize=10, color=E.PRIMARY)
+        ax.grid(axis="y", color=E.RULE, lw=0.4)
+    axes[0].set(ylabel="recall (bars: 85-101 y,\nticks: 25-34 y)", ylim=(0, 1))
+    h, lab = axes[0].get_legend_handles_labels()
+    fig.legend(h, lab, frameon=False, fontsize=7.5, ncol=len(SLIDE_MODELS), loc="lower center")
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
+    fig.savefig(OUT / "age_recall_compare.pdf")
     plt.close(fig)
 
 
 if __name__ == "__main__":
-    main()
+    slide_figures() if VARIANT == "figures" else main()

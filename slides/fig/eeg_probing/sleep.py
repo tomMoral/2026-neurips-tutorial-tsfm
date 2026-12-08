@@ -86,7 +86,7 @@ def stage():
     X, *_ = cm.load_sleep()
     for k, (tr, te) in enumerate(folds):
         start = time.perf_counter()
-        pred = cm.eegnet_fit_predict(X[tr], y[tr], X[te], SFREQ, 5, steps=0, max_epochs=20)  # 20 epochs
+        pred = cm.eegnet_fit_predict(X[tr], y[tr], X[te], SFREQ, 5, steps=0, min_epochs=20, max_epochs=20)  # 20 epochs
         rows.append(dict(task="sleep staging", model="EEGNet", fold=k, score=balanced_accuracy_score(y[te], pred)))
         print(k, "EEGNet", round(rows[-1]["score"], 3), f"{time.perf_counter() - start:.0f} s", flush=True)
     df = pd.DataFrame(rows)
@@ -133,31 +133,75 @@ def age():
 
 # --- 3: layer-wise probes ------------------------------------------------------------------
 
+def subject_level_age(F, y, subject, age, seeds=(0,)):
+    """One vector per subject (mean epoch features per stage, concatenated), RidgeCV, 5-fold over subjects."""
+    from sklearn.linear_model import RidgeCV
+    from sklearn.model_selection import KFold
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    subjects = np.unique(subject)
+    a = pd.Series(age).groupby(subject).first().loc[subjects].values
+    Z = np.array([np.concatenate([F[(subject == s) & (y == k)].mean(0) if ((subject == s) & (y == k)).any()
+                                  else F[subject == s].mean(0) for k in range(5)]) for s in subjects])
+    out = []
+    for seed in seeds:
+        p = np.zeros(len(a))
+        for tr, te in KFold(5, shuffle=True, random_state=seed).split(Z):
+            p[te] = make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-1, 6, 30))).fit(Z[tr], a[tr]).predict(Z[te])
+        out.append((mean_absolute_error(a, p), r2_score(a, p)))
+    return np.mean(out, 0)
+
+
+def subject_level_age(F, y, subject, age, seeds=(0,)):
+    """One vector per subject (mean epoch features per stage, concatenated), RidgeCV, 5-fold over subjects."""
+    from sklearn.linear_model import RidgeCV
+    from sklearn.model_selection import KFold
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    subjects = np.unique(subject)
+    a = pd.Series(age).groupby(subject).first().loc[subjects].values
+    Z = np.array([np.concatenate([F[(subject == s) & (y == k)].mean(0) if ((subject == s) & (y == k)).any()
+                                  else F[subject == s].mean(0) for k in range(5)]) for s in subjects])
+    out = []
+    for seed in seeds:
+        p = np.zeros(len(a))
+        for tr, te in KFold(5, shuffle=True, random_state=seed).split(Z):
+            clf = make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-1, 6, 30)))
+            p[te] = clf.fit(Z[tr], a[tr]).predict(Z[te])
+        out.append((mean_absolute_error(a, p), r2_score(a, p)))
+    return np.mean(out, 0)
+
+
 def layers():
+    """Cheap version: stage probe trained on 100 random epochs per training subject (tested on all epochs),
+    C in {0.01, 0.1, 1} (L-BFGS, 200 iterations), REVE every other block; age with the subject-level ridge (5-fold x 3 seeds)."""
     y, subject, age = meta()
     rng = np.random.default_rng(cm.SEED)
-    sub = np.zeros(len(y), bool)  # 200 random epochs per subject for training
+    sub = np.zeros(len(y), bool)
     for s in np.unique(subject):
         i = np.flatnonzero(subject == s)
-        sub[rng.choice(i, min(200, len(i)), replace=False)] = True
+        sub[rng.choice(i, min(100, len(i)), replace=False)] = True
     folds = outer_folds(subject)
     rows = []
     for name in cm.FM:
-        L = features(name, layers=True)
-        for layer in range(L.shape[1]):
-            F = cm.flat(np.asarray(L[:, layer], dtype=np.float32))
+        L = np.load(cm.CACHE / f"sleep_{name}_layers.npy")  # in memory, float16
+        step = 2 if name == "REVE" else 1  # REVE: every other block (22 blocks)
+        for layer in range(0, L.shape[1], step):
+            F = cm.flat(L[:, layer].astype(np.float32))
             for k, (tr, te) in enumerate(folds):
                 trs = tr[sub[tr]]
-                pred, C = cm.logreg_probe(F[trs], y[trs], subject[trs], F[te])
+                pred, C = cm.logreg_probe(F[trs], y[trs], subject[trs], F[te], Cs=(1e-2, 1e-1, 1.0), max_iter=200)
                 rows.append(dict(task="sleep staging", model=name, layer=layer, n_layers=L.shape[1] - 1, fold=k,
                                  score=balanced_accuracy_score(y[te], pred)))
-            d, _ = age_regression({name: F}, n_rep=1, tag=f"{name} layer {layer}")
-            d = d[d.model == name]
+            mae, r2 = subject_level_age(F, y, subject, age, seeds=(0, 1, 2))
             rows.append(dict(task="age regression", model=name, layer=layer, n_layers=L.shape[1] - 1, fold=-1,
-                             score=d.MAE.mean(), R2=d.R2.mean()))
+                             score=mae, R2=r2))
             st = np.mean([r["score"] for r in rows[-6:-1]])
-            print(f"{name} layer {layer}: stage {st:.3f}, age MAE {rows[-1]['score']:.2f}", flush=True)
-        pd.DataFrame(rows).to_csv(cm.OUT / "results_layers_sleep.csv", index=False, float_format="%.4f")
+            print(f"{name} layer {layer}: stage {st:.3f}, age MAE {mae:.2f} R2 {r2:.2f}", flush=True)
+            pd.DataFrame(rows).to_csv(cm.OUT / "results_layers_sleep.csv", index=False, float_format="%.4f")
+        del L
 
 
 # --- 2: label efficiency ---------------------------------------------------------------------
@@ -196,6 +240,45 @@ def efficiency():
         pd.DataFrame(rows).to_csv(cm.OUT / "results_efficiency_sleep.csv", index=False, float_format="%.4f")
 
 
+def age_subject_level(n_rep=5):
+    """Variant: one vector per subject (mean of its epoch features, per stage, concatenated), RidgeCV
+    (leave-one-subject-out GCV inside the training subjects), 5-fold over subjects x 5 repetitions."""
+    from sklearn.linear_model import RidgeCV
+    from sklearn.model_selection import KFold
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    y, subject, age = meta()
+    subjects = np.unique(subject)
+    a = pd.Series(age).groupby(subject).first().loc[subjects].values
+    feats = {name: features(name) for name in cm.FM}
+    feats["band power"] = band_power()
+    rows = []
+    for name, F in feats.items():
+        Z = []
+        for s in subjects:
+            m = subject == s
+            Z.append(np.concatenate([F[m & (y == k)].mean(0) if (m & (y == k)).any() else F[m].mean(0)
+                                     for k in range(5)]))
+        Z = np.array(Z)
+        for rep in range(n_rep):
+            p = np.zeros(len(a))
+            for tr, te in KFold(5, shuffle=True, random_state=rep).split(Z):
+                clf = make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-1, 6, 30))).fit(Z[tr], a[tr])
+                p[te] = clf.predict(Z[te])
+            rows.append(dict(task="age regression (subject-level)", model=name, rep=rep,
+                             MAE=mean_absolute_error(a, p), R2=r2_score(a, p)))
+    for rep in range(n_rep):
+        p = np.zeros(len(a))
+        for tr, te in KFold(5, shuffle=True, random_state=rep).split(a):
+            p[te] = a[tr].mean()
+        rows.append(dict(task="age regression (subject-level)", model="mean age", rep=rep,
+                         MAE=mean_absolute_error(a, p), R2=r2_score(a, p)))
+    df = pd.DataFrame(rows)
+    df.to_csv(cm.OUT / "results_age_subjectlevel.csv", index=False, float_format="%.4f")
+    print(df.groupby("model")[["MAE", "R2"]].agg(["mean", "std"]).round(3))
+
+
 if __name__ == "__main__":
     step = sys.argv[1]
     if step == "extract":
@@ -203,4 +286,4 @@ if __name__ == "__main__":
         for name in cm.FM:
             features(name)
     else:
-        {"stage": stage, "age": age, "layers": layers, "efficiency": efficiency}[step]()
+        {"stage": stage, "age": age, "age_subject": age_subject_level, "layers": layers, "efficiency": efficiency}[step]()

@@ -28,19 +28,19 @@ def tasks():
     out = {}
     d = read("results_sleep_staging.csv")
     if d is not None:
-        out["Sleep staging\n(Sleep-EDF, 76 subj.)"] = (d, "balanced accuracy", "EEGNet", 0.2, True)
+        out["Sleep staging\n(Sleep-EDF, 76 subj.)"] = (d, "balanced accuracy", ["EEGNet", "band power"], 0.2, True)
     d = read("results_bci.csv")
     if d is not None:
-        out["Motor imagery L/R\n(BCI IV 2a, LOSO)"] = (d, "balanced accuracy", "Riemann", 0.5, True)
+        out["Motor imagery L/R\n(BCI IV 2a, LOSO)"] = (d, "balanced accuracy", ["Riemann", "EEGNet"], 0.5, True)
     d = read("results_siena.csv")
     if d is not None:
         d = d[d.setting.isin(["unsupervised kNN", "no model"])]
-        out["Seizure detection\n(Siena, unsupervised)"] = (d.rename(columns={"recording": "fold"}), "AUROC", "std", 0.5,
+        out["Seizure detection\n(Siena, unsupervised)"] = (d.rename(columns={"recording": "fold"}), "AUROC", ["band power", "std"], 0.5,
                                                           True)
     d = read("results_age.csv")
     if d is not None:
         out["Age regression\n(Sleep-EDF, 76 subj.)"] = (d.rename(columns={"MAE": "score", "rep": "fold"}),
-                                                       "MAE (years)", "band power", None, False)
+                                                       "MAE (years)", ["band power"], None, False)
     return out
 
 
@@ -70,11 +70,16 @@ def summary_figure():
     for ax, (task, (d, metric, base, chance, hib)) in zip(axes, T.items()):
         g = d.groupby("model").score.agg(["mean", "std"])
         x = np.arange(len(FM))
-        ax.bar(x, g.loc[FM, "mean"], 0.7, yerr=g.loc[FM, "std"], color=[cm.COLORS[m] for m in FM],
-               error_kw=dict(lw=0.8, capsize=2, ecolor=cm.MUTED))
-        b = g.loc[base, "mean"]
-        ax.axhline(b, color=cm.INK, ls="--", lw=1)
-        ax.text(len(FM) - 0.5, b, base, ha="right", va="bottom", fontsize=7, color=cm.INK)
+        for xi, m in zip(x, FM):  # points and error bars: the axes do not start at zero
+            ax.errorbar(xi, g.loc[m, "mean"], g.loc[m, "std"], fmt="o", ms=7, color=cm.COLORS[m], lw=1.2, capsize=2.5)
+        for name, ls in zip(base, ["--", (0, (1, 1.5))]):
+            v = g.loc[name, "mean"]
+            ax.axhline(v, color=cm.INK, ls=ls, lw=1)
+            first = ls == "--"
+            ax.text(len(FM) - 0.45 if first else -0.45, v,
+                    name.replace("band power", "band power" + (" kNN" if "Seizure" in task else "")),
+                    ha="right" if first else "left", va="bottom", fontsize=6.5, color=cm.INK)
+        b = max(g.loc[base, "mean"])
         if chance is not None:
             ax.axhline(chance, color=cm.MUTED, ls=":", lw=1)
         if not hib and "mean age" in g.index:
@@ -84,12 +89,14 @@ def summary_figure():
         ax.set_title(task, fontsize=8.5, color=cm.PRIMARY)
         ax.set_ylabel(metric + ("" if hib else ", lower is better"), fontsize=8)
         ax.set_xticks(x, FM, rotation=35, fontsize=7.5)
+        ax.set_xlim(-0.6, len(FM) - 0.4)
         if hib:
-            lo = (chance if chance is not None else 0) - 0.05
-            hi = max(g["mean"].max() + g["std"].max(), b) + 0.05
-            ax.set_ylim(lo, min(1.0, hi))
+            vals = list(g.loc[FM, "mean"]) + list(g.loc[base, "mean"])
+            lo = max(chance - 0.02, min(vals) - 0.12)
+            hi = max(g.loc[FM, "mean"] + g.loc[FM, "std"].fillna(0)).max() if False else max(vals) + 0.1
+            ax.set_ylim(lo, min(1.02, hi))
         else:
-            ax.set_ylim(0, g["mean"].max() * 1.15)
+            ax.set_ylim(0, g["mean"].max() * 1.25)
     fig.tight_layout(w_pad=1.0)
     fig.savefig(OUT / "tasks_summary.pdf")
     plt.close(fig)
@@ -128,8 +135,12 @@ def efficiency_figure():
         ax.set_xticks(ns, [str(n) for n in ns])
         ax.set(xlabel="labelled training subjects", ylabel="balanced accuracy")
         ax.set_title(title, fontsize=9, color=cm.PRIMARY)
-        ax.legend(frameon=False, fontsize=7, ncol=2)
-    fig.tight_layout()
+    handles = {}
+    for ax in axes:
+        for h, lab in zip(*ax.get_legend_handles_labels()):
+            handles.setdefault(lab, h)
+    fig.tight_layout(rect=(0, 0.1, 1, 1))
+    fig.legend(handles.values(), handles.keys(), frameon=False, fontsize=7.5, ncol=len(handles), loc="lower center")
     fig.savefig(OUT / "label_efficiency.pdf")
     plt.close(fig)
 
@@ -180,9 +191,19 @@ def layers_figure():
         if "Mantis" in g.model.values:
             r = g[g.model == "Mantis"]
             ax.axvline(3 / r.n_layers.iloc[0], color=cm.COLORS["Mantis"], ls=":", lw=0.8)
-        ax.set(xlabel="relative depth (0 = patch embedding, 1 = last block)", ylabel=metric)
+        ax.set(xlabel="relative depth", ylabel=metric + ("" if hib else ", lower is better"))
+        lo, hi = ax.get_ylim()
+        floor = g.score.quantile(0.03) if hib else lo
+        if hib and g.score.min() < floor - 0.05:  # one outlier (REVE embedding) off the axis
+            ax.set_ylim(floor - 0.03, hi)
+            out = g[g.score < floor - 0.03]
+            for _, r in out.iterrows():
+                ax.annotate(f"{r.model} embedding: {r.score:.2f}", (r.layer / r.n_layers, floor - 0.03),
+                            xytext=(4, 2), textcoords="offset points", fontsize=6.5, color=cm.COLORS[r.model])
         ax.set_title(title, fontsize=9, color=cm.PRIMARY)
     axes[0].legend(frameon=False, fontsize=7, title="(blocks)", title_fontsize=7)
+    fig.text(0.5, -0.02, "0 = patch embedding, 1 = last block; star: best block; dotted: Mantis block 3 "
+             "(its advised zero-shot layer)", ha="center", fontsize=7, color=cm.MUTED)
     fig.tight_layout()
     fig.savefig(OUT / "layers.pdf")
     plt.close(fig)

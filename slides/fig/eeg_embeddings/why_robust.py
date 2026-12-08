@@ -152,6 +152,47 @@ def main():
     match = pd.DataFrame(match).T
     print("\nold recordings rescaled per channel to the young std\n", match.round(3))
 
+    # 4. synthetic ageing: young test epochs filtered by sqrt(PSD old / PSD young), per channel,
+    # the full filter, its gain only (same total power change), its shape only (power kept)
+    from scipy.signal import welch
+    f, Py = welch(np.asarray(X[train]), fs=E.SFREQ, nperseg=3000, axis=-1)
+    _, Po = welch(np.asarray(X[old]), fs=E.SFREQ, nperseg=3000, axis=-1)
+    Py, Po = Py.mean(0), Po.mean(0)  # (2, n_freqs)
+    H = np.sqrt(Po / Py)
+    g = np.sqrt(Po.sum(1) / Py.sum(1))[:, None]
+    filters = {"full": H, "gain only": np.broadcast_to(g, H.shape), "shape only": H / g}
+    print("\nPSD ratio old/young per band (Fpz, Pz):")
+    for lo, hi, b in [(0.5, 2, "slow 0.5-2"), (2, 4, "delta 2-4"), (4, 8, "theta"), (8, 12, "alpha"), (12, 16, "sigma"), (16, 30, "beta")]:
+        k = (f >= lo) & (f < hi)
+        print(f"  {b:12s}", (Po[:, k].sum(1) / Py[:, k].sum(1)).round(2))
+    age_rows = []
+    for fname, Hf in filters.items():
+        Xa = np.fft.irfft(np.fft.rfft(Xt, axis=-1) * Hf[None], n=Xt.shape[-1], axis=-1).astype(np.float32)
+        for m in NAMES:
+            p = eeg_pred(Xa) if m == "EEGNet" else probes[m].predict(
+                cached(f"why_{m}_aged_{fname.replace(' ', '')}.npy", lambda: embed(m, Xa)))
+            r = {"filter": fname, "model": m, "acc": balanced_accuracy_score(y[test], p)}
+            r.update({f"recall {s}": v for s, v in zip(STAGES, np.diag(confusion_matrix(y[test], p, normalize="true")))})
+            age_rows.append(r)
+    aged = pd.DataFrame(age_rows)
+    with pd.option_context("display.width", 200):
+        print("\nyoung test epochs aged synthetically\n", aged.pivot(index="filter", columns="model", values="acc")[NAMES].round(3))
+        print(aged.set_index(["filter", "model"]).round(2))
+    aged.to_csv(OUT / "why_synthetic_ageing.csv", index=False, float_format="%.4f")
+
+    # 5. margin consumed: logit of the true stage minus the best other, young test vs old
+    marg = {}
+    for m, Z in Zs.items():
+        L = probes[m].decision_function(Z)
+        L = L - L.mean(1, keepdims=True)
+        true = L[np.arange(len(y)), y]
+        L2 = L.copy()
+        L2[np.arange(len(y)), y] = -np.inf
+        mg = true - L2.max(1)
+        marg[m] = {s: (np.median(mg[test & (y == k)]), np.median(mg[old & (y == k)])) for k, s in enumerate(STAGES)}
+    print("\nmedian margin (true logit - best other), young test -> old")
+    print(pd.DataFrame({m: {s: f"{a:+.1f} -> {b:+.1f}" for s, (a, b) in d.items()} for m, d in marg.items()}))
+
     shift.to_csv(OUT / "why_shift_lda.csv", float_format="%.3f")
     recall.to_csv(OUT / "why_recall_delta.csv", float_format="%.3f")
     gain.to_csv(OUT / "why_gain.csv", float_format="%.4f")

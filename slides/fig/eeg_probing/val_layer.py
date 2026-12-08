@@ -4,6 +4,9 @@ Outer loop, the same as every other result of the slides:
 - BCI IV 2a (left/right, both sessions, EA): leave one subject out (9 folds);
 - Sleep-EDF (76 subjects): the 5-fold GroupKFold of sleep.py (shuffled, seed 0).
 
+Sleep: the probes are trained on 100 random epochs per training subject, as in ``sleep.py layers``
+(tested on all the epochs of the test subjects).
+
 Inner loop, on the training subjects of each outer fold only: 3-fold GroupKFold over the
 subjects. Every (block, C) is scored on the inner validation folds; the best pair is refit on
 all training subjects and scored once on the test subjects. The last block gets its own C
@@ -32,8 +35,28 @@ import common as cm  # noqa: E402
 CS = (1e-3, 1e-2, 1e-1, 1.0)
 
 
-def nested_scores(L, y, subject, outer, step=1, max_iter=300):
-    """val[k, layer, C] (mean over the inner folds) and test[k, layer, C] for each outer fold k."""
+def fit_path(Ftr, ytr, evals, K, max_iter):
+    """Standardise on ``Ftr``, then the logistic path over CS (warm-started); predictions of each eval set.
+
+    With more features than trials, the features are first rotated onto the n directions spanned by the
+    training trials (SVD): an L2-penalised linear model only depends on these, so the fit is the same, faster.
+    """
+    A, E = cm._standardize(Ftr, evals)
+    if A.shape[1] > A.shape[0]:
+        _, _, Vt = torch.linalg.svd(A, full_matrices=False)
+        A, E = A @ Vt.T, [e @ Vt.T for e in E]
+    init, preds = None, []
+    for C in CS:  # warm start from strong to weak regularisation
+        init = cm._fit_logreg(A, ytr, C, K, init, max_iter=max_iter)
+        preds.append([(e @ init[0] + init[1]).argmax(1) for e in E])
+    return preds
+
+
+def nested_scores(L, y, subject, outer, step=1, max_iter=300, train_mask=None):
+    """val[k, layer, C] (mean over the inner folds) and test[k, layer, C] for each outer fold k.
+
+    ``train_mask``: the training trials that may be used (all by default), e.g. a subsample per subject.
+    """
     K = int(y.max()) + 1
     yt = torch.as_tensor(y, device=cm.DEVICE)
     layers = list(range(0, L.shape[1], step))
@@ -42,19 +65,14 @@ def nested_scores(L, y, subject, outer, step=1, max_iter=300):
     for j, layer in enumerate(layers):
         F = cm.flat(np.asarray(L[:, layer], dtype=np.float32))
         for k, (tr, te) in enumerate(outer):
+            if train_mask is not None:
+                tr = tr[train_mask[tr]]
             inner = cm.inner_folds(subject[tr], 3)
             for itr, iva in inner:
-                A, (B,) = cm._standardize(F[tr[itr]], [F[tr[iva]]])
-                init = None
-                for c, C in enumerate(CS):  # warm start from strong to weak regularisation
-                    init = cm._fit_logreg(A, yt[tr[itr]], C, K, init, max_iter=max_iter)
-                    val[k, j, c] += cm._bacc(yt[tr[iva]], (B @ init[0] + init[1]).argmax(1), K) / len(inner)
-            A, (T,) = cm._standardize(F[tr], [F[te]])
-            init = None
-            for c, C in enumerate(CS):
-                init = cm._fit_logreg(A, yt[tr], C, K, init, max_iter=max_iter)
-                test[k, j, c] = cm._bacc(yt[te], (T @ init[0] + init[1]).argmax(1), K)
-            del A, T
+                for c, (p,) in enumerate(fit_path(F[tr[itr]], yt[tr[itr]], [F[tr[iva]]], K, max_iter)):
+                    val[k, j, c] += cm._bacc(yt[tr[iva]], p, K) / len(inner)
+            for c, (p,) in enumerate(fit_path(F[tr], yt[tr], [F[te]], K, max_iter)):
+                test[k, j, c] = cm._bacc(yt[te], p, K)
         print(f"  block {layer}: test {test[:, j].max(1).mean():.3f}", flush=True)
     return layers, val, test
 
@@ -79,11 +97,11 @@ def summarise(task, model, n_blocks, layers, val, test, fold_names):
     return folds, curves, summary
 
 
-def run(task, loader, y, subject, outer, fold_names, step_of, out):
+def run(task, loader, y, subject, outer, fold_names, step_of, out, train_mask=None):
     for name in cm.FM:
         print(task, name, flush=True)
         L = loader(name)
-        layers, val, test = nested_scores(L, y, subject, outer, step=step_of(name))
+        layers, val, test = nested_scores(L, y, subject, outer, step=step_of(name), train_mask=train_mask)
         f, c, s = summarise(task, name, L.shape[1] - 1, layers, val, test, fold_names)
         out["folds"] += f
         out["curves"] += c
@@ -107,8 +125,14 @@ def run_sleep(out):
 
     y, subject, _ = sleep.meta()
     outer = sleep.outer_folds(subject)
+    # as in sleep.py layers: 100 random training epochs per subject (tested on all the epochs)
+    rng = np.random.default_rng(cm.SEED)
+    sub = np.zeros(len(y), bool)
+    for s in np.unique(subject):
+        i = np.flatnonzero(subject == s)
+        sub[rng.choice(i, min(100, len(i)), replace=False)] = True
     run("sleep staging", lambda name: np.load(cm.CACHE / f"sleep_{name}_layers.npy", mmap_mode="r"), y, subject,
-        outer, [f"fold{k}" for k in range(len(outer))], lambda name: 2 if name == "REVE" else 1, out)
+        outer, [f"fold{k}" for k in range(len(outer))], lambda name: 2 if name == "REVE" else 1, out, train_mask=sub)
 
 
 if __name__ == "__main__":

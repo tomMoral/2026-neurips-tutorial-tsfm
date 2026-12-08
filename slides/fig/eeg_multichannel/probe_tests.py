@@ -1,10 +1,11 @@
 """Two probing tests of the EEG foundation models on BCI IV 2a, left vs right hand.
 
 Same setup as ``missing_channels.py``: 200 Hz, 4 s after the cue, both
-sessions; within subject (session 1 -> 2) and cross-subject (3 folds of 3
-subjects). Frozen encoders. Features: the tokens of each electrode averaged
+sessions; within subject (session 1 -> 2) and cross-subject (leave one subject
+out). Frozen encoders. Features: the tokens of each electrode averaged
 over time, 22 slots in the original electrode order, StandardScaler and
-logistic regression (C = 0.1). REVE input z-scored over channels and time
+logistic regression, C in {1e-4..1} by inner 3-fold CV over the training
+subjects (the probe of eeg_probing/common.py, as for every result of the slides). REVE input z-scored over channels and time
 together, clipped at 15; LaBraM and CBraMod in units of 100 uV.
 
 Test 1, mirror. The probe is trained on the normal montage. At test time the
@@ -32,7 +33,8 @@ window before splitting the channels. With and without Euclidean alignment
 (EA mixes channels: it is a spatial whitening). References: Mantis (each
 channel embedded alone, concatenated) and the log-variance in 8-30 Hz.
 
-Run from the repo root: ``python slides/fig/eeg_multichannel/probe_tests.py``.
+Run from the repo root: ``python slides/fig/eeg_multichannel/probe_tests.py``
+(add ``--mirror`` to also run test 1, dropped from the slides).
 Features are cached in ``.cache/eeg_multichannel/tests/``.
 """
 import sys
@@ -44,6 +46,8 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import missing_channels as mc  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "eeg_probing"))
+import common as cm  # noqa: E402
 import tsfm_utils as tu  # noqa: E402
 
 CACHE = Path(".cache/eeg_multichannel/tests")
@@ -139,8 +143,16 @@ def main():
     fm = FM(X.shape[-1])
     inputs = {"EA": ea(X, groups), "no EA": X}
 
-    # --- Test 1: mirror --------------------------------------------------------
     flat = lambda F: F.reshape(len(F), -1)  # noqa: E731
+    if "--mirror" in sys.argv:
+        mirror_test(X, y, groups, splits, fm, scale, inputs, flat)
+    single_channel_test(X, y, subject, groups, splits, fm, scale, inputs, flat)
+
+
+def mirror_test(X, y, groups, splits, fm, scale, inputs, flat):
+    from sklearn.metrics import balanced_accuracy_score as bacc
+
+    # --- Test 1: mirror --------------------------------------------------------
     test1 = {}  # model -> condition -> features (n, ...)
     XE = inputs["EA"]
     for name in mc.FOUNDATION:
@@ -172,7 +184,6 @@ def main():
                 pred = clf(F[te])
                 rows.append(dict(test="mirror", model=model, condition=cond, evaluation=ev, split=split,
                                  accuracy=bacc(y[te], pred), flipped=np.mean(pred != ref)))
-        csp = mc.csp() if hasattr(mc, "csp") else None
         from mne.decoding import CSP
         from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
         from sklearn.pipeline import make_pipeline
@@ -182,11 +193,15 @@ def main():
             pred = c.predict(B[te])
             rows.append(dict(test="mirror", model="CSP + LDA", condition=cond, evaluation=ev, split=split,
                              accuracy=bacc(y[te], pred), flipped=np.mean(pred != ref)))
-    del csp
     t1 = pd.DataFrame(rows)
     t1.to_csv(mc.OUT / "results_mirror.csv", index=False)
     print(t1.groupby(["model", "condition", "evaluation"])[["accuracy", "flipped"]].mean().round(3).to_string(), "\n",
           flush=True)
+
+
+
+def single_channel_test(X, y, subject, groups, splits, fm, scale, inputs, flat):
+    from sklearn.metrics import balanced_accuracy_score as bacc
 
     # --- Test 2: single channel ------------------------------------------------
     feats = {}
@@ -202,7 +217,8 @@ def main():
     rows = []
     for (model, mode, prep), F in feats.items():
         for ev, split, tr, te in splits:
-            pred = probe().fit(F[tr], y[tr]).predict(F[te])
+            g = subject[tr] if len(np.unique(subject[tr])) >= 2 else groups[tr]
+            pred, _ = cm.logreg_probe(F[tr], y[tr], g, F[te], Cs=(1e-4, 1e-3, 1e-2, 1e-1, 1.0))
             rows.append(dict(test="single", model=model, mode=mode, alignment=prep, evaluation=ev, split=split,
                              accuracy=bacc(y[te], pred), n_features=F.shape[1]))
     t2 = pd.DataFrame(rows)
