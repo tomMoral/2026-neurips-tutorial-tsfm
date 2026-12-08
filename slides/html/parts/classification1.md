@@ -69,13 +69,9 @@ From frozen embeddings to in-context learning.
 
 # Classification foundation models timeline
 
-<div style="position: relative; width: 100%;">
-<img src="img/classif/classification-tsfm-timeline-transparent.png" style="width: 100%; margin: 0; display: block;">
-<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;"><path d="M128,575 C146,575 145,560 145,500" fill="none" stroke="#7ABBA8" stroke-opacity=".65" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>
-<a href="https://arxiv.org/abs/2302.11939" style="position: absolute; left: 10.3%; bottom: 42.5%; transform: translate(-50%, 50%); padding: 1px 5px; border: 1px solid #7ABBA8; border-radius: 3px; background: #E8F4F0; color: #24221d; font-family: 'Times New Roman', 'TeX Gyre Termes', serif; font-weight: bold; font-size: 12px; line-height: 1.2;">GPT4TS</a>
-</div>
+@img[width=92%, center]{img/classif_timeline.svg}
 
-<p class="sources">Survey and figure @cite{tscfmsurvey} · GPT4TS @cite{gpt4ts}</p>
+<p class="sources">Survey @cite{tscfmsurvey} · GPT4TS @cite{gpt4ts}</p>
 
 ---
 
