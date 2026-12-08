@@ -98,7 +98,7 @@ From one bike counter to the design of the 2026 models.
 
   @tiny{@muted{9 quantiles of 8 a.m., the 8 previous weeks, Sébastopol, 3 June 2025.}}
 
-  @uncover<4->{@tiny{**Chronos-3**: 103 levels, from 0.001 to 0.999, and a head for the quantiles of a window's sum, max and min.}}
+  @uncover<6->{@tiny{**Chronos-3**: 103 levels, from 0.001 to 0.999, and a head for the quantiles of a window's sum, max and min.}}
 }{
   @small
   - **CRPS** (Continuous Ranked Probability Score): the squared gap between the forecast CDF $F$ and the step at the truth $y$.
