@@ -22,6 +22,19 @@ From one bike counter to the design of the 2026 models.
 
 ---
 
+# Forecasting models multiply, and so do their benchmarks
+
+@img[width=100%, center]{img/forecast_timeline.svg}
+
+@small{
+- Each lab iterates on its own family: TimesFM, Chronos, Moirai, Toto, TiRex.
+- Benchmarks moved from fixed archives to fresh or live data.
+}
+
+<p class="sources">ProbTS @cite{probts} · GIFT-Eval @cite{gifteval} · BOOM @cite{toto} · fev-bench @cite{fevbench} · TS-Arena @cite{tsarena} · TIME @cite{timebench} · FETS @cite{fets} · EnergyBench @cite{energybench}</p>
+
+---
+
 # Forecasting is next-token prediction on numbers
 
 @svg[steps=ts]{img/next_token.svg}
@@ -78,11 +91,11 @@ From one bike counter to the design of the 2026 models.
   +<3> **Loss**: the pinball loss, summed over levels, averaged over steps.
   $$\rho_q(y, \hat y_q) = \max\big(q\,(y - \hat y_q),\ (q - 1)(y - \hat y_q)\big)$$
   +<4> **Why**: too low costs $q$, too high $1 - q$. The minimum is at $P(y \le \hat y_q) = q$.
-  +<5> **Order** $\hat y_{0.1} \le \dots \le \hat y_{0.9}$: sorted at inference (TimesFM 3, TiRex-2) or built into the head (Chronos-3, t0, Timestral).
+  +<5> **Order**: sorted at inference (TimesFM 3, TiRex-2), or built in, $\hat y_{q_{k+1}} = \hat y_{q_k} + \mathrm{softplus}(z_k)$ (Chronos-3, t0, Timestral).
 }
 
 @uncover<6->{
-> A quantile grid instead of a softmax: the largest gain in the Moirai 2.0 ablation.
+> A quantile grid instead of a softmax on the next token.
 }
 
 <p class="sources">Moirai 2.0 @cite{moirai2} · TimesFM 3 @cite{timesfm3} · TiRex-2 @cite{tirex2} · Chronos-3 @cite{chronos3} · t0 @cite{t0} · Timestral @cite{timestral}</p>
@@ -98,7 +111,7 @@ From one bike counter to the design of the 2026 models.
 
   @tiny{@muted{9 quantiles of 8 a.m., the 8 previous weeks, Sébastopol, 3 June 2025.}}
 
-  @uncover<4->{@tiny{**Chronos-3**: 103 levels, from 0.001 to 0.999, and a head for the quantiles of a window's sum, max and min.}}
+  @uncover<6->{@tiny{**Chronos-3**: 103 levels, from 0.001 to 0.999, and a head for the quantiles of a window's sum, max and min.}}
 }{
   @small
   - **CRPS** (Continuous Ranked Probability Score): the squared gap between the forecast CDF $F$ and the step at the truth $y$.

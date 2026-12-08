@@ -65,6 +65,10 @@
     .reveal .slides section.spread { display: flex !important; flex-direction: column; }
     .reveal section.spread > .small { flex: 1; display: flex; flex-direction: column; margin: .6em 0 1.2em; }
     .reveal section.spread > .small > ul { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
+    /* Takeaways as in the beamer theme: centered, after an accent triangle */
+    .reveal blockquote { text-align: center; }
+    .reveal blockquote > :first-child::before { content: ""; display: inline-block; width: .6em; height: .62em; margin-right: .6em;
+      background: var(--tm-accent); clip-path: polygon(0 0, 100% 50%, 0 100%); vertical-align: .02em; }
     /* Part opener: a label over the title, no speaker block */
     .reveal .part-slide { display: flex !important; flex-direction: column; justify-content: center; }
     .reveal .part-slide .part-num { color: var(--tm-accent); font-weight: 600; font-size: .8em; letter-spacing: .08em; text-transform: uppercase; margin-bottom: .3em; }
@@ -190,10 +194,10 @@
       }).join("");
       const links = S.map(s => `<line x1="${P[s.part] + big / 2}" y1="${big + 2}" x2="${s.x + small / 2}" y2="${gap - 2}" stroke="#716b5e" stroke-width="1" stroke-opacity=".7"/>`).join("");
       const body = links
-        + (level === 0 ? arcs(P, 0, big, true) : arcs(S.map(s => s.x), gap + small, small, false))
+        + arcs(P, 0, big, true) + (level === 1 ? arcs(S.map(s => s.x), gap + small, small, false) : "")
         + P.map((px, i) => square(px, 0, big, level === 0 && i === P.length - 1)).join("")
         + S.map((s, k) => square(s.x, gap, small, level === 1 && k === S.length - 1)).join("");
-      const top = level === 0 ? 16 + 5 * P.length : 4;
+      const top = 16 + 5 * P.length;
       const bottom = S.length ? gap + small + (level === 1 ? 14 + 5 * S.length : 4) : big + 4;
       return `<svg viewBox="0 ${-top} ${Math.max(x, big)} ${top + bottom}">${body}</svg>`;
     };
@@ -202,7 +206,9 @@
     for (const slide of Reveal.getSlides()) {
       const partNum = slide.classList.contains("part-slide") ? slide.querySelector(".part-num") : null, num = slide.querySelector(".tm-num");
       if (!partNum && !num) continue;
-      const key = partNum?.textContent.split("·")[0].trim();
+      // "Part 1 · Wrap-up" continues Part 1; an opener without "·" is a part of its own, even under the same label
+      const label = partNum?.textContent ?? "";
+      const key = label.includes("·") ? label.split("·")[0].trim() : label.trim() + "|" + slide.querySelector("h1")?.textContent;
       let level = 1;
       if (partNum && key !== lastKey) { parts.push(0); lastKey = key; level = 0; } else { if (!parts.length) parts.push(0); parts[parts.length - 1] += 1; }
       const svg = progress(parts, level);

@@ -8,9 +8,9 @@
 **Mantis + linear probe**
 
 <ul class="marks">
-<li><svg viewBox="0 0 16 16" style="height: .9em; width: .9em; vertical-align: -.1em; margin: 0 .35em 0 0"><path d="M2 8.5l4 4 8-9" fill="none" stroke="#1f8a3c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Rich pretrained embeddings from signal, differences and patch statistics.</li>
-<li><svg viewBox="0 0 16 16" style="height: .9em; width: .9em; vertical-align: -.1em; margin: 0 .35em 0 0"><path d="M2 8.5l4 4 8-9" fill="none" stroke="#1f8a3c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Lightweight classifier on labelled embeddings to obtain test predictions.</li>
-<li><svg viewBox="0 0 16 16" style="height: .9em; width: .9em; vertical-align: -.1em; margin: 0 .35em 0 0"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="#b8361f" stroke-width="2.6" stroke-linecap="round"/></svg>Frozen encoder doesn't leverage train labels.</li>
+<li><svg viewBox="0 0 16 16" style="height: .9em; width: .9em; vertical-align: -.1em; margin: 0 .35em 0 0"><path d="M2 8.5l4 4 8-9" fill="none" stroke="#14e01b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Rich pretrained embeddings from signal, differences and patch statistics.</li>
+<li><svg viewBox="0 0 16 16" style="height: .9em; width: .9em; vertical-align: -.1em; margin: 0 .35em 0 0"><path d="M2 8.5l4 4 8-9" fill="none" stroke="#14e01b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Lightweight classifier on labelled embeddings to obtain test predictions.</li>
+<li><svg viewBox="0 0 16 16" style="height: .9em; width: .9em; vertical-align: -.1em; margin: 0 .35em 0 0"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="#b8140b" stroke-width="2.6" stroke-linecap="round"/></svg>Frozen encoder doesn't leverage train labels.</li>
 </ul>
 
 **An alternative: in-context learning**

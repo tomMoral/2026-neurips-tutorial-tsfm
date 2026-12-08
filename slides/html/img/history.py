@@ -41,38 +41,43 @@ def area(size):
     return 40 * (size / 1e6) ** .5
 
 
-fig, ax = plt.subplots(figsize=(14, 5.6), facecolor=PAPER)
-ax.set_facecolor(PAPER)
-for lane, models, colour, marker, levels in LANES:
-    for k, (name, date, size) in enumerate(models):
-        x, y = pd.Timestamp(date), levels[k]
-        ax.scatter(x, y, s=area(size), color=colour, marker="D" if name in RECURRENT else marker, alpha=.75, edgecolor="none", zorder=3)
-        ax.annotate(name, (x, y), xytext=(area(size) ** .5 / 2 + 3, 0), textcoords="offset points", ha="left", va="center",
-                    fontsize=12, color=INK)
-    ax.text(pd.Timestamp("2023-03-01"), sum(set(levels)) / len(set(levels)), lane, ha="right", va="center",
-            color=colour, fontsize=16, fontweight="bold")
-# Size scale under the time axis on the right, in its own axes
-key = fig.add_axes([.69, .01, .3, .1])
-key.set_xlim(-.6, 3.4)
-key.set_ylim(-1, 1)
-key.axis("off")
-key.text(-.6, 0, "parameters", ha="right", va="center", color=MUTED, fontsize=13)
-key.scatter(-3.9, 0, s=60, marker="D", color=MUTED, alpha=.75, clip_on=False)
-key.text(-3.6, 0, "recurrent or state space", va="center", color=MUTED, fontsize=13)
-for k, size in enumerate([10e6, 100e6, 1e9]):
-    key.scatter(k * 1.2 + .3, 0, s=area(size), facecolor="none", edgecolor=MUTED)
-    key.text(k * 1.2 + .3 + .35, 0, ["10M", "100M", "1B"][k], va="center", color=MUTED, fontsize=13)
-ax.axhline(1.65, color=RULE, lw=.8)
-ax.axhline(.75, color=RULE, lw=.8)
-ax.set_xlim(pd.Timestamp("2023-03-01"), pd.Timestamp("2027-06-15"))
-ax.set_ylim(-1.05, 4.05)
-ax.set_yticks([])
-years = pd.date_range("2024-01-01", "2026-01-01", freq="YS")
-ax.set_xticks(years, [d.year for d in years])
-for side in ("top", "right", "left"):
-    ax.spines[side].set_visible(False)
-ax.spines["bottom"].set_color(RULE)
-ax.tick_params(colors=MUTED, length=0)
-fig.subplots_adjust(left=.1, right=.99, top=.98, bottom=.2)
-fig.savefig(OUT, facecolor=PAPER)
-OUT.write_text(re.sub(r"font-family: [^;\"]*", "font-family: sans-serif", OUT.read_text()))
+def main():
+    fig, ax = plt.subplots(figsize=(14, 5.6), facecolor=PAPER)
+    ax.set_facecolor(PAPER)
+    for lane, models, colour, marker, levels in LANES:
+        for k, (name, date, size) in enumerate(models):
+            x, y = pd.Timestamp(date), levels[k]
+            ax.scatter(x, y, s=area(size), color=colour, marker="D" if name in RECURRENT else marker, alpha=.75, edgecolor="none", zorder=3)
+            ax.annotate(name, (x, y), xytext=(area(size) ** .5 / 2 + 3, 0), textcoords="offset points", ha="left", va="center",
+                        fontsize=12, color=INK)
+        ax.text(pd.Timestamp("2023-03-01"), sum(set(levels)) / len(set(levels)), lane, ha="right", va="center",
+                color=colour, fontsize=16, fontweight="bold")
+    # Size scale under the time axis on the right, in its own axes
+    key = fig.add_axes([.69, .01, .3, .1])
+    key.set_xlim(-.6, 3.4)
+    key.set_ylim(-1, 1)
+    key.axis("off")
+    key.text(-.6, 0, "parameters", ha="right", va="center", color=MUTED, fontsize=13)
+    key.scatter(-3.9, 0, s=60, marker="D", color=MUTED, alpha=.75, clip_on=False)
+    key.text(-3.6, 0, "recurrent or state space", va="center", color=MUTED, fontsize=13)
+    for k, size in enumerate([10e6, 100e6, 1e9]):
+        key.scatter(k * 1.2 + .3, 0, s=area(size), facecolor="none", edgecolor=MUTED)
+        key.text(k * 1.2 + .3 + .35, 0, ["10M", "100M", "1B"][k], va="center", color=MUTED, fontsize=13)
+    ax.axhline(1.65, color=RULE, lw=.8)
+    ax.axhline(.75, color=RULE, lw=.8)
+    ax.set_xlim(pd.Timestamp("2023-03-01"), pd.Timestamp("2027-06-15"))
+    ax.set_ylim(-1.05, 4.05)
+    ax.set_yticks([])
+    years = pd.date_range("2024-01-01", "2026-01-01", freq="YS")
+    ax.set_xticks(years, [d.year for d in years])
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(RULE)
+    ax.tick_params(colors=MUTED, length=0)
+    fig.subplots_adjust(left=.1, right=.99, top=.98, bottom=.2)
+    fig.savefig(OUT, facecolor=PAPER)
+    OUT.write_text(re.sub(r"font-family: [^;\"]*", "font-family: sans-serif", OUT.read_text()))
+
+
+if __name__ == "__main__":
+    main()
