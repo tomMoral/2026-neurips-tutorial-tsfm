@@ -20,7 +20,10 @@ import os, subprocess, sys
 if "google.colab" in sys.modules:
     repo = "/content/2026-neurips-tutorial-tsfm"
     if not os.path.exists(repo):
-        subprocess.run(["git", "clone", "--depth", "1", "{repo}", repo], check=True)
+        # Blobless and sparse: the slide videos are never downloaded
+        subprocess.run(["git", "clone", "--depth", "1", "--filter=blob:none", "--no-checkout", "{repo}", repo], check=True)
+        subprocess.run(["git", "-C", repo, "sparse-checkout", "set", "--no-cone", "/*", "!*.mp4"], check=True)
+        subprocess.run(["git", "-C", repo, "checkout"], check=True)
     os.chdir(repo)'''
 
 NAME = re.compile(r"\d\d[a-z]?-[A-Za-z0-9_-]+\.ipynb")
