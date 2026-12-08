@@ -139,18 +139,18 @@
 
 # How long should a patch be? It depends on the backbone
 
-@cols[1fr 1.35fr]{
+@cols[1fr 1.3fr]{
   @small
-  - Encoder and decoder, 260M, same data mix and 100k steps: only the patch size changes.
-  - MASE on 10,000 held-out KernelSynth series, by horizon.
-  +<2> **Encoder, one pass**: patch 8 wins at every horizon.
-  +<3> **Decoder, patch by patch**: the best patch grows with the horizon. At patch 16, MASE goes from 0.62 to 3.36 as the horizon grows from 16 to 512.
+  - **Ablation**: encoder vs decoder, 260M, same data and steps. Only the patch changes. MASE on held-out KernelSynth.
+  +<2> **Encoder**: the smaller the patch, the better.
+  +<2> **Decoder**: a U, best at 64 for a horizon of 128. The optimum grows with the horizon.
+  +<3> **Compute**: halving the patch quadruples the attention cost.
 }{
-  @img[width=100%]{img/patch_size/mechanism_heatmap_enc_dec.png}
+  @svg[steps=acc|cost]{img/patch_tradeoff.svg}
 }
 
 @uncover<4->{
-> Patch size trades compute and accuracy, with model size, training and data.
+> Patch size trades compute for accuracy, differently for each backbone.
 }
 
 <p class="sources">Patch size @cite{yehya}: also 97 GIFT-Eval tasks, where the decoder is best at 64 · Chronos-2 @cite{chronos2}</p>
