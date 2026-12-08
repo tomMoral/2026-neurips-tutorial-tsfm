@@ -65,7 +65,7 @@
 @cols[2.6fr 1fr]{
   @svg[steps=random|cpm|num|infer]{img/masks.svg}
 }{
-  @uncover<5->{
+  @uncover<6->{
 <div class="small-table">
 
 | Training | CRPS |
@@ -80,7 +80,7 @@
   }
 }
 
-@uncover<4->{
+@uncover<5->{
 > Only the contiguous block trains what the forecast asks.
 }
 
@@ -108,9 +108,9 @@
 
 @svg[steps=value|patch|row]{img/tokens.svg}
 
-@uncover<4->{@small{**Patch → vector**: $P$ values and $P$ mask bits, through a residual MLP, to one token of size $d$.}}
+@uncover<5->{@small{**Patch → vector**: $P$ values and $P$ mask bits, through a residual MLP, to one token of size $d$.}}
 
-@uncover<5->{
+@uncover<6->{
 > Patches won: few tokens for a long context, each one a piece of shape.
 }
 
