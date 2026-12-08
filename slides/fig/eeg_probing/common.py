@@ -48,6 +48,7 @@ DEVICE = tu.DEVICE
 SEED = 0
 FM = ["LaBraM", "CBraMod", "REVE", "Mantis"]
 EEG_FM = ["LaBraM", "CBraMod", "REVE"]
+MANTIS_V1 = {"Mantis-8M": "paris-noah/Mantis-8M", "MantisPlus": "paris-noah/MantisPlus"}
 
 # --- Style (slides/fig/make_figures.py) ------------------------------------------
 INK, MUTED, PRIMARY, ACCENT, RULE = "#24221d", "#716b5e", "#1f6f50", "#a8680f", "#c4b89a"
@@ -143,7 +144,7 @@ def to_200(X, sfreq):
 
 def prepare(name, X, sfreq):
     """Input of each FM from ``X`` (n, C, t) in uV."""
-    if name == "Mantis":
+    if name.startswith("Mantis"):
         return resample(X, 512, axis=-1).astype(np.float32)
     X = to_200(X, sfreq)
     if name == "REVE":
@@ -180,6 +181,14 @@ class Encoder:
 
             net = MantisV2(device=DEVICE, return_transf_layer=-1, output_token="combined")
             self.model = net.from_pretrained("paris-noah/MantisV2")
+            self.blocks = self.model.transf_unit.transformer.layers
+        elif name in MANTIS_V1:
+            # same architecture (MantisV1), two pretraining corpora: real series (Mantis-8M)
+            # or the synthetic CauKer data (MantisPlus); MantisV2 is also pretrained on CauKer
+            from mantis.architecture import MantisV1
+
+            net = MantisV1(device=DEVICE, return_transf_layer=-1, output_token="combined")
+            self.model = net.from_pretrained(MANTIS_V1[name])
             self.blocks = self.model.transf_unit.transformer.layers
         self.model.to(DEVICE).eval()
         self.n_layers = len(self.blocks)
@@ -220,8 +229,8 @@ class Encoder:
         C = x.shape[1]
         pos = self.model.get_positions(self.ch_names).to(DEVICE)[None].expand(len(x), -1, -1)
         outs = self.model(x, pos=pos, return_output=True)  # L+1 of (n, C*P, D)
-        final = self.model(x, pos=pos, return_features=True)["features"]
-        return final.mean(2), torch.stack([o.unflatten(1, [C, -1]).mean(2) for o in outs], 1)
+        layers = torch.stack([o.unflatten(1, [C, -1]).mean(2) for o in outs], 1)
+        return layers[:, -1], layers  # the features of return_features are the last layer's output
 
     @torch.no_grad()
     def _mantis(self, x):
@@ -238,8 +247,26 @@ class Encoder:
         layers = torch.stack(comb, 1)
         return layers[:, 3], layers  # final = output of the 3rd layer (index 2)
 
+    @torch.no_grad()
+    def _mantis_v1(self, x):
+        """Same read-out as ``_mantis``; in V1 the class token comes first and a positional encoding is added."""
+        n, C, t = x.shape
+        z = self.model.tokgen_unit(x.reshape(n * C, 1, t))
+        tu_ = self.model.transf_unit
+        h = torch.cat([tu_.cls_token[None, None].expand(len(z), 1, -1), z], 1)
+        h = tu_.pos_encoder(h.transpose(0, 1)).transpose(0, 1)
+        outs = [h]
+        for attn, ff in self.blocks:
+            h = attn(h) + h
+            h = ff(h) + h
+            outs.append(h)
+        comb = [torch.cat([o[:, 0], o[:, 1:].mean(1)], 1).reshape(n, C, -1) for o in outs]
+        layers = torch.stack(comb, 1)
+        return layers[:, 3], layers  # final = output of the 3rd layer (index 2), as for MantisV2
+
     def __call__(self, X, batch_size=64, keep_layers=True):
-        fn = {"LaBraM": self._labram, "CBraMod": self._cbramod, "REVE": self._reve, "Mantis": self._mantis}[self.name]
+        fn = {"LaBraM": self._labram, "CBraMod": self._cbramod, "REVE": self._reve, "Mantis": self._mantis,
+              **{m: self._mantis_v1 for m in MANTIS_V1}}[self.name]
         finals, layers = [], []
         for i in range(0, len(X), batch_size):
             f, l = fn(torch.as_tensor(X[i:i + batch_size]).to(DEVICE))
@@ -276,13 +303,14 @@ def band_power(X, sfreq):
     return tu.band_power(X, sfreq)
 
 
-def eegnet_fit_predict(X_tr, y_tr, X_te, sfreq, n_outputs, steps=3000, max_epochs=200, seed=SEED, batch_size=64):
+def eegnet_fit_predict(X_tr, y_tr, X_te, sfreq, n_outputs, steps=3000, min_epochs=20, max_epochs=200, seed=SEED,
+                       batch_size=64):
     """EEGNet from scratch (braindecode), class-weighted loss, a budget of gradient steps."""
     from braindecode.models import EEGNet
 
     seed_everything(seed)
     scale = X_tr.std()
-    n_epochs = int(min(max_epochs, max(1, ceil(steps / max(1, len(y_tr) // batch_size)))))
+    n_epochs = int(min(max_epochs, max(min_epochs, ceil(steps / max(1, len(y_tr) // batch_size)))))
     model = EEGNet(n_chans=X_tr.shape[1], n_outputs=n_outputs, n_times=X_tr.shape[-1], sfreq=sfreq)
     model = tu.train_classifier(model, X_tr / scale, y_tr, n_epochs=n_epochs, batch_size=batch_size, seed=seed)
     pred = tu.predict_classifier(model, X_te / scale)
@@ -305,10 +333,11 @@ def csp_lda_fit_predict(X_tr, y_tr, X_te, sfreq):
 # --- GPU probes -------------------------------------------------------------------------
 
 def _standardize(Ftr, Fte_list, n_pca=None):
-    Ftr = torch.as_tensor(Ftr, dtype=torch.float32, device=DEVICE)
+    # in place on the GPU copies: wide features (MultiRocket, ~50k) on all the sleep epochs
+    Ftr = torch.as_tensor(np.asarray(Ftr), dtype=torch.float32).to(DEVICE)
     mu, sd = Ftr.mean(0), Ftr.std(0) + 1e-6
-    Ftr = (Ftr - mu) / sd
-    tes = [(torch.as_tensor(F, dtype=torch.float32, device=DEVICE) - mu) / sd for F in Fte_list]
+    Ftr.sub_(mu).div_(sd)
+    tes = [torch.as_tensor(np.asarray(F), dtype=torch.float32).to(DEVICE).sub_(mu).div_(sd) for F in Fte_list]
     if n_pca is not None and n_pca < min(Ftr.shape):
         _, _, V = torch.linalg.svd(Ftr, full_matrices=False)
         P = V[:n_pca].T
@@ -327,7 +356,7 @@ def _fit_logreg(X, y, C, K, init=None, max_iter=500):
     b = torch.zeros(K, device=DEVICE) if init is None else init[1].clone()
     W.requires_grad_(True)
     b.requires_grad_(True)
-    lam = 1.0 / (C * n)
+    lam = 1.0 / (C * n) * (2 if K == 2 else 1)  # two classes: the same as sklearn's single weight vector
     opt = torch.optim.LBFGS([W, b], lr=1, max_iter=max_iter, tolerance_grad=1e-7, tolerance_change=1e-10,
                             history_size=20, line_search_fn="strong_wolfe")
 
@@ -357,7 +386,8 @@ def inner_folds(groups, n_splits=3, seed=SEED):
     return list(GroupKFold(k, shuffle=True, random_state=seed).split(np.zeros(len(g)), groups=g))
 
 
-def logreg_probe(Ftr, ytr, gtr, Fte, Cs=(1e-3, 1e-2, 1e-1, 1.0), n_pca=None, return_scores=False, n_inner=3):
+def logreg_probe(Ftr, ytr, gtr, Fte, Cs=(1e-3, 1e-2, 1e-1, 1.0), n_pca=None, return_scores=False, n_inner=3,
+                 max_iter=500):
     """Standardise (+ PCA), choose C by inner group CV (balanced accuracy), refit, predict ``Fte``."""
     K = int(max(ytr.max(), 1)) + 1
     ytr_t = torch.as_tensor(ytr, device=DEVICE)
@@ -368,12 +398,12 @@ def logreg_probe(Ftr, ytr, gtr, Fte, Cs=(1e-3, 1e-2, 1e-1, 1.0), n_pca=None, ret
             A, (B,) = _standardize(Ftr[tr], [Ftr[va]], n_pca)
             init = None
             for j, C in enumerate(Cs):  # from strong to weak regularisation, warm-started
-                init = _fit_logreg(A, ytr_t[tr], C, K, init)
+                init = _fit_logreg(A, ytr_t[tr], C, K, init, max_iter)
                 pred = (B @ init[0] + init[1]).argmax(1)
                 scores[j] += _bacc(ytr_t[va], pred, K)
         best_C = Cs[int(np.argmax(scores))]
     A, (B,) = _standardize(Ftr, [Fte], n_pca)
-    W, b = _fit_logreg(A, ytr_t, best_C, K)
+    W, b = _fit_logreg(A, ytr_t, best_C, K, max_iter=max_iter)
     logits = B @ W + b
     pred = logits.argmax(1).cpu().numpy()
     if return_scores:

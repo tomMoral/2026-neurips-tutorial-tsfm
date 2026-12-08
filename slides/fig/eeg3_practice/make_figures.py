@@ -313,19 +313,24 @@ def mantis_figure():
 
     EEG FMs are drawn muted. MantisV2 (pretrained on synthetic series, the one of the slides) is the
     filled diamond; Mantis V1 (Mantis-8M, pretrained on real series) the open one, from
-    eeg_probing/results_mantis_versions.csv (same protocol, same folds)."""
+    eeg_probing/results_mantis_versions.csv (same protocol, same folds). MultiRocket (random
+    convolution kernels, no pretraining) on the left, from eeg_probing/results_multirocket.csv."""
     T = per_fold()
     v1 = read(PROBE / "results_mantis_versions.csv").query("model == 'Mantis-8M'")
+    mr = read(PROBE / "results_multirocket.csv").query("model == 'MultiRocket'")
     v1_task = {"Sleep staging": "sleep staging", "Motor imagery (BCI IV 2a)": "motor imagery",
                "Seizure detection": "seizure detection (AUROC)", "Age regression": "age regression (MAE)"}
     ylims = [(0.6, 0.76), (0.5, 0.95), (0.5, 1.0), (9.0, 21.5)]
     short = ["balanced accuracy", "balanced accuracy", "AUROC (no labels)", "MAE (years) $\\downarrow$"]
-    xs = {"LaBraM": 2.1, "CBraMod": 2.6, "REVE": 3.1, "Mantis V1": 3.8, "Mantis": 4.4}
+    xs = {"MultiRocket": 1.4, "LaBraM": 2.1, "CBraMod": 2.6, "REVE": 3.1, "Mantis V1": 3.8, "Mantis": 4.4}
     eeg_c, c = "#9c968a", COLORS["Mantis"]
     fig, axes = plt.subplots(1, len(T), figsize=(6.4, 2.3))
     for ax, (task, (d, metric, spec, chance, hib)), ylim, ylab in zip(axes, T.items(), ylims, short):
         g = d.groupby("model").score.agg(["mean", "std"])
         g.loc["Mantis V1"] = v1[v1.task == v1_task[task]].score.agg(["mean", "std"])
+        g.loc["MultiRocket"] = mr[mr.task == v1_task[task]].score.agg(["mean", "std"])
+        ax.errorbar(xs["MultiRocket"], g.loc["MultiRocket", "mean"], g.loc["MultiRocket", "std"], fmt="s", ms=5.5,
+                    color=ACCENT, lw=1.1, capsize=2.5, zorder=3)
         for m in EEG_FM:
             ax.errorbar(xs[m], g.loc[m, "mean"], g.loc[m, "std"], fmt="o", ms=5, color=eeg_c, lw=1, capsize=2)
         ax.errorbar(xs["Mantis V1"], g.loc["Mantis V1", "mean"], g.loc["Mantis V1", "std"], fmt="D", ms=6,
@@ -351,14 +356,16 @@ def mantis_figure():
         ax.tick_params(axis="y", labelsize=9.5)
         means = g.loc[EEG_FM, "mean"]
         print(f"{task}: MantisV2 {g.loc['Mantis', 'mean']:.3f}, Mantis V1 {g.loc['Mantis V1', 'mean']:.3f}, "
+              f"MultiRocket {g.loc['MultiRocket', 'mean']:.3f}, "
               f"best EEG FM {(means.max() if hib else means.min()):.3f} ({means.idxmax() if hib else means.idxmin()})")
-    h = [plt.Line2D([], [], marker="o", ls="", color=eeg_c, ms=5, label="EEG FMs"),
+    h = [plt.Line2D([], [], marker="s", ls="", color=ACCENT, ms=5, label="MultiRocket (no pretraining)"),
+         plt.Line2D([], [], marker="o", ls="", color=eeg_c, ms=5, label="EEG FMs"),
          plt.Line2D([], [], marker="D", ls="", color=c, mfc="white", mew=1.3, ms=6, label="Mantis V1 (real series)"),
          plt.Line2D([], [], marker="D", ls="", color=c, ms=6, label="Mantis V2 (synthetic)"),
          plt.Line2D([], [], color=INK, ls="--", lw=0.9, label="best baseline")]
-    fig.legend(handles=h, frameon=False, fontsize=9.5, ncol=4, loc="lower center", bbox_to_anchor=(0.5, -0.05),
+    fig.legend(handles=h, frameon=False, fontsize=9.5, ncol=3, loc="lower center", bbox_to_anchor=(0.5, -0.1),
                handletextpad=0.3, columnspacing=1.0)
-    fig.tight_layout(rect=(0, 0.09, 1, 1), w_pad=0.8)
+    fig.tight_layout(rect=(0, 0.14, 1, 1), w_pad=0.8)
     fig.savefig(OUT / "mantis_vs_eeg_fm.pdf")
     plt.close(fig)
 
