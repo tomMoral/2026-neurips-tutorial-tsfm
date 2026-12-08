@@ -31,7 +31,7 @@ def read(path):
             sections[number] = {"title": m[2].strip(), "outputs": []}
         elif cell["cell_type"] == "markdown" and src.startswith("## "):
             number = None
-        elif cell["cell_type"] == "code" and number is not None:
+        elif cell["cell_type"] == "code" and number is not None and not src.rstrip().endswith(".head()"):  # a data preview is not a result
             for o in cell.get("outputs", []):
                 data = o.get("data", {})
                 if "image/svg+xml" in data:
