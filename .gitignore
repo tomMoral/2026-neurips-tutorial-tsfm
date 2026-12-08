@@ -12,9 +12,6 @@
 *.tgz
 *.zip
 
-# forecasts cached by tsfm_utils.use_cache
-.cache/
-
 # source material, kept locally and never committed
 inspiration/
 
