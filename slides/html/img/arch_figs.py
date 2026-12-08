@@ -79,10 +79,12 @@ dec += "".join(tok(cx(j) - TW / 2, 80, "ctx" if j < 5 else "mask") for j in rang
 dec += "".join(f'<path d="M{cx(i)},80 Q{(cx(i) + cx(j)) / 2},{70 - 5 * (j - i)} {cx(j)},80" fill="none" stroke="{INK}" stroke-width=".9" stroke-opacity=".55"/>'
                for j in range(1, 6) for i in range(j))
 rec = text(20, 150, "Recurrent: carries one state", PRIMARY, 19, font_weight="600")
-rec += "".join(tok(cx(j) - TW / 2, 164, "ctx") for j in range(7))
+rec += "".join(tok(cx(j) - TW / 2, 164, "ctx" if j < 5 else "mask") for j in range(7))
 for j in range(7):
     rec += f'<rect x="{cx(j) - 13}" y="{164 + TH + 22}" width="26" height="22" rx="4" fill="none" stroke="{INK}" stroke-width="1.3"/>'
-    rec += f'<line x1="{cx(j)}" y1="{164 + TH + 2}" x2="{cx(j)}" y2="{164 + TH + 20}" stroke="{INK}" marker-end="url(#ah)"/>'
+    # the context feeds the state, the state emits the two masked tokens
+    y1, y2 = (164 + TH + 2, 164 + TH + 20) if j < 5 else (164 + TH + 20, 164 + TH + 4)
+    rec += f'<line x1="{cx(j)}" y1="{y1}" x2="{cx(j)}" y2="{y2}" stroke="{INK}" marker-end="url(#ah)"/>'
     if j < 6:
         rec += f'<line x1="{cx(j) + 13}" y1="{164 + TH + 33}" x2="{cx(j + 1) - 15}" y2="{164 + TH + 33}" stroke="{INK}" marker-end="url(#ah)"/>'
 rec += text(cx(6) + TW / 2 + 16, 164 + TH + 38, "level, phase", MUTED, 15)
