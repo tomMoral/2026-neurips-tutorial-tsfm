@@ -10,8 +10,8 @@
     <path d="M200,220 C245,220 245,327 285,327" fill="none" stroke="#24221d" stroke-width="1.6" marker-end="url(#ad-ah)"/>
     <g transform="translate(0,232)">
     <text x="300" y="32" fill="#1f6f50" font-weight="600" font-size="21">In-context learning</text>
-    <text x="990" y="32" text-anchor="end" fill="#24221d" font-size="21"><tspan font-style="italic">ŷ</tspan> = <tspan font-style="italic">F</tspan><tspan baseline-shift="sub" font-size="14">θ</tspan>(<tspan font-style="italic">S</tspan>, <tspan font-style="italic">x</tspan>)</text>
-    <text x="990" y="56" text-anchor="end" fill="#716b5e" font-size="15"><tspan font-style="italic">S</tspan> = {(<tspan font-style="italic">x</tspan><tspan baseline-shift="sub" font-size="14">i</tspan>, <tspan font-style="italic">y</tspan><tspan baseline-shift="sub" font-size="14">i</tspan>)}</text>
+    <foreignObject x="640" y="10" width="350" height="40"><div xmlns="http://www.w3.org/1999/xhtml" style="text-align: right; font-size: 22px; color: #24221d; line-height: 1.2">$\hat y = F_\theta(S, x)$</div></foreignObject>
+    <foreignObject x="640" y="41" width="350" height="27"><div xmlns="http://www.w3.org/1999/xhtml" style="text-align: right; font-size: 15px; color: #716b5e; line-height: 1.2">$S = \{(x_i, y_i)\}$</div></foreignObject>
     <text x="300" y="56" fill="#716b5e" font-size="15">examples in the input, no weight update</text>
     <g font-size="14" text-anchor="middle">
       <rect x="300" y="75" width="34" height="40" rx="4" fill="#e8e0cb"/><text x="317" y="100" fill="#24221d">x₁</text>
@@ -38,8 +38,8 @@
     <path d="M200,180 C245,180 245,105 285,105" fill="none" stroke="#24221d" stroke-width="1.6" marker-end="url(#ad-ah)"/>
     <g transform="translate(0,-200)">
     <text x="300" y="232" fill="#1f6f50" font-weight="600" font-size="21">Linear probe or fine-tuning</text>
-    <text x="990" y="232" text-anchor="end" fill="#24221d" font-size="21"><tspan font-style="italic">ŷ</tspan> = <tspan font-style="italic">g</tspan><tspan baseline-shift="sub" font-size="14">φ</tspan>(<tspan font-style="italic">f</tspan><tspan baseline-shift="sub" font-size="14">θ</tspan>(<tspan font-style="italic">x</tspan>))</text>
-    <text x="990" y="256" text-anchor="end" fill="#716b5e" font-size="15"><tspan font-style="italic">θ</tspan> frozen (probe) or tuned</text>
+    <foreignObject x="640" y="210" width="350" height="40"><div xmlns="http://www.w3.org/1999/xhtml" style="text-align: right; font-size: 22px; color: #24221d; line-height: 1.2">$\hat y = g_\phi(f_\theta(x))$</div></foreignObject>
+    <foreignObject x="640" y="241" width="350" height="27"><div xmlns="http://www.w3.org/1999/xhtml" style="text-align: right; font-size: 15px; color: #716b5e; line-height: 1.2">$\theta$ frozen (probe) or tuned</div></foreignObject>
     <text x="300" y="256" fill="#716b5e" font-size="15">a few labels update a small head, or all the weights</text>
     <g font-size="14" text-anchor="middle">
       <rect x="300" y="280" width="34" height="50" rx="4" fill="#e8e0cb"/><rect x="306" y="286" width="34" height="50" rx="4" fill="#e8e0cb" stroke="#f5f0e4"/>

@@ -11,9 +11,9 @@ from pathlib import Path
 import manimpango
 import numpy as np
 from manim import (
-    DOWN, LEFT, RIGHT, UP, UL, Arrow, Brace, Circle, Create, DashedLine, DashedVMobject, Dot, Ellipse,
+    DOWN, LEFT, PI, RIGHT, UP, UL, Arrow, Brace, Circle, Create, DashedLine, DashedVMobject, Dot, Ellipse,
     FadeIn, FadeOut, FadeTransform, GrowArrow, LaggedStart, Line, Polygon, Rectangle, Restore,
-    RoundedRectangle, Scene, Text, Transform, ValueTracker, VGroup, VMobject, always_redraw, config, linear, smooth,
+    RoundedRectangle, Scene, Text, Transform, Triangle, ValueTracker, VGroup, VMobject, always_redraw, config, linear, smooth,
 )
 
 INK, MUTED, PAPER = "#24221d", "#716b5e", "#f5f0e4"
@@ -180,10 +180,12 @@ class Shuffle(Scene):
         self.play(Create(polyline(shuffled, left, width, bottom, height, vmax, ACCENT, 2)), dots.animate.set_opacity(.4),
                   run_time=1.2, rate_func=linear)
         series = text("Shuffling a series destroys it.", 22, ACCENT, "SEMIBOLD").next_to(table, RIGHT, buff=.2)
-        takeaway = VGroup(text("⇒", 22, ACCENT, "SEMIBOLD"), text("Models must use the order: what came before predicts what comes next.",
-                                                                      22, INK, "SEMIBOLD")).arrange(RIGHT, buff=.15)
+        # Takeaway as on the slides: centered, after an accent triangle
+        marker = Triangle(color=ACCENT, fill_opacity=1, stroke_width=0).rotate(-PI / 2).scale_to_fit_height(.2)
+        takeaway = VGroup(marker, text("Models must use the order: what came before predicts what comes next.",
+                                       22, INK, "SEMIBOLD")).arrange(RIGHT, buff=.2)
         self.play(FadeIn(series))
-        self.play(FadeIn(takeaway.move_to([left, -3.5, 0], aligned_edge=LEFT)))
+        self.play(FadeIn(takeaway.move_to([0, -3.5, 0])))
         self.wait(.05)
 
 

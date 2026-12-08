@@ -78,7 +78,7 @@ From one bike counter to the design of the 2026 models.
   +<3> **Loss**: the pinball loss, summed over levels, averaged over steps.
   $$\rho_q(y, \hat y_q) = \max\big(q\,(y - \hat y_q),\ (q - 1)(y - \hat y_q)\big)$$
   +<4> **Why**: too low costs $q$, too high $1 - q$. The minimum is at $P(y \le \hat y_q) = q$.
-  +<5> **Order** $\hat y_{0.1} \le \dots \le \hat y_{0.9}$: sorted at inference (TimesFM 3, TiRex-2) or built into the head (Chronos-3, t0, Timestral).
+  +<5> **Order**: sorted at inference (TimesFM 3, TiRex-2), or built in, $\hat y_{q_{k+1}} = \hat y_{q_k} + \mathrm{softplus}(z_k)$ (Chronos-3, t0, Timestral).
 }
 
 @uncover<6->{

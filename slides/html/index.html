@@ -206,7 +206,9 @@
     for (const slide of Reveal.getSlides()) {
       const partNum = slide.classList.contains("part-slide") ? slide.querySelector(".part-num") : null, num = slide.querySelector(".tm-num");
       if (!partNum && !num) continue;
-      const key = partNum?.textContent.split("·")[0].trim();
+      // "Part 1 · Wrap-up" continues Part 1; an opener without "·" is a part of its own, even under the same label
+      const label = partNum?.textContent ?? "";
+      const key = label.includes("·") ? label.split("·")[0].trim() : label.trim() + "|" + slide.querySelector("h1")?.textContent;
       let level = 1;
       if (partNum && key !== lastKey) { parts.push(0); lastKey = key; level = 0; } else { if (!parts.length) parts.push(0); parts[parts.length - 1] += 1; }
       const svg = progress(parts, level);
