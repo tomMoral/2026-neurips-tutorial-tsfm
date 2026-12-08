@@ -1,4 +1,5 @@
-"""Figure of the open challenges of Part 1: on public-holiday weeks the error rises, which the average hides.
+"""Figures of the open challenges of Part 1: the error rises on public-holiday weeks, which the average hides; a sketch of
+scenarios and what-ifs.
 
 Run from this folder: python challenge_figs.py. MASE of notebook 01, section 10, Bd Sébastopol, 2048 hours of context.
 """
@@ -35,3 +36,33 @@ ax.tick_params(colors=MUTED)
 fig.tight_layout()
 fig.savefig(OUT, facecolor=PAPER)
 OUT.write_text(re.sub(r"font-family: [^;\"]*", "font-family: sans-serif", OUT.read_text()))
+
+# A sketch of the third challenge: what the models give (a band per hour) against what a decision needs
+# (scenarios, and how they move when a known-future covariate is changed)
+OUT2 = Path(__file__).parent / "challenge_scenarios.svg"
+t = np.linspace(0, 3, 300)
+day = lambda t: np.exp(-((t % 1 - .35) / .06) ** 2) + .8 * np.exp(-((t % 1 - .75) / .07) ** 2)
+rng = np.random.default_rng(1)
+fig, (band, paths) = plt.subplots(1, 2, figsize=(10, 3.2), sharey=True, facecolor=PAPER)
+band.fill_between(t, .75 * day(t), 1.25 * day(t) + .05, color=ACCENT, alpha=.3, lw=0)
+band.plot(t, day(t), color=ACCENT, lw=2)
+band.set_title("models give a band per hour", color=INK, fontsize=13, loc="left")
+for k in range(4):
+    paths.plot(t, day(t) * (1 + .12 * rng.standard_normal()) + .03 * rng.standard_normal(t.size).cumsum() / 8,
+               color=PRIMARY, lw=1.2, alpha=.7)
+rain = (t > 1) & (t < 2)
+paths.axvspan(1, 2, color=MUTED, alpha=.15, lw=0)
+paths.plot(t, np.where(rain, .55, 1) * day(t), color=INK, lw=2, ls="--")
+paths.text(1.5, 1.12, "what if it\nrains on day 2?", ha="center", color=INK, fontsize=12)
+paths.set_title("decisions need scenarios", color=INK, fontsize=13, loc="left")
+for ax in (band, paths):
+    ax.set_facecolor(PAPER)
+    ax.set_xticks([.5, 1.5, 2.5], ["day 1", "day 2", "day 3"])
+    ax.set_yticks([])
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(RULE)
+    ax.tick_params(colors=MUTED, length=0)
+fig.tight_layout()
+fig.savefig(OUT2, facecolor=PAPER)
+OUT2.write_text(re.sub(r"font-family: [^;\"]*", "font-family: sans-serif", OUT2.read_text()))

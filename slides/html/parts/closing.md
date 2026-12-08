@@ -55,7 +55,7 @@ for model in [tu.Chronos2(), tu.TimesFM3(), tu.TiRex2(), tu.T0()]:
 @img[width=84%, center]{img/challenge_holidays.svg}
 
 @small{
-- Benchmarks average over all windows. A decision hangs on the weeks that matter, or on a what-if: a closed street, a strike.
+- Benchmarks average over all windows. A decision hangs on the weeks that matter: holidays, events.
 }
 
 > Evaluate where decisions are made, not only on average.
@@ -70,6 +70,21 @@ for model in [tu.Chronos2(), tu.TimesFM3(), tu.TiRex2(), tu.T0()]:
 }
 
 > Training must catch up with the context the data needs.
+
+---
+
+# Open challenges: scenarios and what-ifs
+
+@img[width=86%, center]{img/challenge_scenarios.svg}
+
+@small{
+- A band per hour is not a scenario: a week's total or the peak hour need joint paths.
+- What if it rains, or a street closes? Changing a known-future covariate should move the forecast for the right reason, and nothing checks it.
+}
+
+> Decisions need scenarios, and what-ifs we can trust.
+
+<p class="sources">t0 @cite{t0} · Chronos-3 @cite{chronos3}</p>
 
 ---
 
