@@ -82,7 +82,7 @@ From one bike counter to the design of the 2026 models.
 }
 
 @uncover<6->{
-> A quantile grid instead of a softmax: the largest gain in the Moirai 2.0 ablation.
+> A quantile grid instead of a softmax on the next token.
 }
 
 <p class="sources">Moirai 2.0 @cite{moirai2} · TimesFM 3 @cite{timesfm3} · TiRex-2 @cite{tirex2} · Chronos-3 @cite{chronos3} · t0 @cite{t0} · Timestral @cite{timestral}</p>

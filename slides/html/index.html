@@ -194,10 +194,10 @@
       }).join("");
       const links = S.map(s => `<line x1="${P[s.part] + big / 2}" y1="${big + 2}" x2="${s.x + small / 2}" y2="${gap - 2}" stroke="#716b5e" stroke-width="1" stroke-opacity=".7"/>`).join("");
       const body = links
-        + (level === 0 ? arcs(P, 0, big, true) : arcs(S.map(s => s.x), gap + small, small, false))
+        + arcs(P, 0, big, true) + (level === 1 ? arcs(S.map(s => s.x), gap + small, small, false) : "")
         + P.map((px, i) => square(px, 0, big, level === 0 && i === P.length - 1)).join("")
         + S.map((s, k) => square(s.x, gap, small, level === 1 && k === S.length - 1)).join("");
-      const top = level === 0 ? 16 + 5 * P.length : 4;
+      const top = 16 + 5 * P.length;
       const bottom = S.length ? gap + small + (level === 1 ? 14 + 5 * S.length : 4) : big + 4;
       return `<svg viewBox="0 ${-top} ${Math.max(x, big)} ${top + bottom}">${body}</svg>`;
     };
