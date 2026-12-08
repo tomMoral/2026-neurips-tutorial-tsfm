@@ -50,12 +50,10 @@ One signal, many tasks, and what pretraining buys.
 
 # Sleep staging
 
-@img[height=280px, center]{img/eeg/sleep_staging.svg}
+@img[height=340px, center]{img/eeg/sleep_night.svg}
 
 @small{
-- Classification of 30 s windows into **5 classes**, from a few channels.
-- Highly unbalanced: N1 and N3 are rare, so **balanced accuracy**.
-- Each window has context: the stages follow each other through the night.
+- Classification of each 30 s window of the night into **5 classes**; N1 and N3 are rare, so **balanced accuracy**.
 }
 
 ---

@@ -4,12 +4,11 @@
 
 # Timeline of EEG foundation models
 
-@img[width=100%]{img/eeg_timeline.svg}
+@img[width=90%, center]{img/eeg_history.svg}
 
 @small{
 - Until 2025, each model was ranked by its own authors, on its own protocol.
 - From mid-2025, benchmarks by third parties re-run many models on the same tasks.
-- Pretraining corpora grew from 2,500 h (LaBraM) to over @alert{60,000 h} (REVE).
 }
 
 <p class="sources">LaBraM @cite{labram} · EEGPT @cite{eegpt} · CBraMod @cite{cbramod} · CSBrain @cite{csbrain} · LUNA @cite{luna} · REVE @cite{reve}</p>
@@ -52,7 +51,7 @@
 @small{
 - In full attention every token sees all C·T tokens, already 660 for 22 channels over 30 s.
 - In criss-cross attention, half of the heads look along time and half across electrodes.
-- Sparse attention stays within neighbouring electrodes and short time windows.
+- CSBrain attends to the same position in other windows, and to one summary per region (dashed).
 - Space-then-time models summarise each second's channels into a few latents, then attend over time.
 }
 
@@ -62,25 +61,27 @@
 
 # Pretraining objectives
 
-@tiny{
-| Target of the masked token | Models | What the model predicts |
-|---|---|---|
-| **Raw waveform** | CBraMod, REVE, LUNA | the samples of the hidden patch, mean squared error |
-| **Discrete codes** (VQ) | LaBraM, NeuroLM, BrainOmni | a tokenizer maps each patch to one of K learned codes. Classify the code of the hidden patch. |
-| **Band power** | SpecBraM @muted{(preprint)} | the power of the hidden patch per frequency band |
-| **Latent** (JEPA-like) | EEGPT | a second encoder, a slow copy of the first, embeds the full input. Predict that embedding. |
-}
+@img[width=100%, center]{img/eeg_objectives.svg}
 
-@small{
-- All four use the same masking and transformer, and only the target of a hidden patch changes.
-- With VQ the tokenizer only builds the targets, and downstream the transformer reads the raw signal.
-}
+> Same masking, same transformer: only the target of the hidden patch changes.
+
+---
+
+# Masking geometry
+
+@img[width=100%, center]{img/eeg_masking.svg}
+
+> EEG is a physical system: mask whole regions of the head and seconds of signal, not random patches.
+
+@small{@muted{58 models: MAE and JEPA peak at the same geometry; JEPA is ≈2.4× more sensitive to it.}}
+
+<p class="sources">@cite{guetschel} @muted{(preprint)}</p>
 
 ---
 
 # Model scaling
 
-@img[width=100%]{img/eeg_scaling.svg}
+@img[width=96%, center]{img/eeg_history_models.svg}
 
 @small{
 - OmniEEG-Bench @muted{(preprint)}: rank follows publication year (ρ = −0.40), not hours.

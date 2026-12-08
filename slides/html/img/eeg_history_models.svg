@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1008pt" height="309.6pt" viewBox="0 0 1008 309.6" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-08T15:20:14.559179</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.9, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 309.6 
+L 1008 309.6 
+L 1008 0 
+L 0 0 
+z
+" style="fill: #f5f0e4"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 131.04 238.392 
+L 997.92 238.392 
+L 997.92 6.192 
+L 131.04 6.192 
+z
+" style="fill: #f5f0e4"/>
+   </g>
+   <g id="line2d_1">
+    <path d="M 131.04 175.422508 
+L 997.92 175.422508 
+" clip-path="url(#p87f001d9f6)" style="fill: none; stroke-dasharray: 0.6,0.99; stroke-dashoffset: 0; stroke: #c4b89a; stroke-width: 0.6"/>
+   </g>
+   <g id="line2d_2">
+    <path d="M 131.04 96.710644 
+L 997.92 96.710644 
+" clip-path="url(#p87f001d9f6)" style="fill: none; stroke-dasharray: 0.6,0.99; stroke-dashoffset: 0; stroke: #c4b89a; stroke-width: 0.6"/>
+   </g>
+   <g id="line2d_3">
+    <path d="M 131.04 17.99878 
+L 997.92 17.99878 
+" clip-path="url(#p87f001d9f6)" style="fill: none; stroke-dasharray: 0.6,0.99; stroke-dashoffset: 0; stroke: #c4b89a; stroke-width: 0.6"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_4"/>
+     <g id="text_1">
+      <text style="font-size: 15px; font-family: sans-serif; text-anchor: middle; fill: #716b5e" x="312.604189" y="253.289656" transform="rotate(-0 312.604189 253.289656)">2024</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_5"/>
+     <g id="text_2">
+      <text style="font-size: 15px; font-family: sans-serif; text-anchor: middle; fill: #716b5e" x="529.769199" y="253.289656" transform="rotate(-0 529.769199 253.289656)">2025</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_6"/>
+     <g id="text_3">
+      <text style="font-size: 15px; font-family: sans-serif; text-anchor: middle; fill: #716b5e" x="746.340862" y="253.289656" transform="rotate(-0 746.340862 253.289656)">2026</text>
+     </g>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2"/>
+   <g id="line2d_7">
+    <path d="M 131.04 197.461831 
+L 997.92 197.461831 
+" clip-path="url(#p87f001d9f6)" style="fill: none; stroke: #c4b89a; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 131.04 238.392 
+L 997.92 238.392 
+" style="fill: none; stroke: #c4b89a; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 13px; font-family: sans-serif; text-anchor: end; fill: #a8680f" x="131.04" y="179.009696" transform="rotate(-0 131.04 179.009696)">1k h  </text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 13px; font-family: sans-serif; text-anchor: end; fill: #a8680f" x="131.04" y="100.297832" transform="rotate(-0 131.04 100.297832)">10k h  </text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 13px; font-family: sans-serif; text-anchor: end; fill: #a8680f" x="131.04" y="21.585967" transform="rotate(-0 131.04 21.585967)">100k h  </text>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 13px; font-family: sans-serif; text-anchor: end; fill: #716b5e" x="131.04" y="222.301221" transform="rotate(-0 131.04 222.301221)">not reported  </text>
+   </g>
+   <g id="PathCollection_1">
+    <path d="M 167.234168 214.484549 
+L 163.004683 222.943519 
+L 171.463653 222.943519 
+z
+" clip-path="url(#p87f001d9f6)" style="fill: #4f7f99; fill-opacity: 0.75"/>
+   </g>
+   <g id="PathCollection_2">
+    <path d="M 384.399179 130.24012 
+L 370.539391 157.959697 
+L 398.258967 157.959697 
+z
+" clip-path="url(#p87f001d9f6)" style="fill: #4f7f99; fill-opacity: 0.75"/>
+   </g>
+   <g id="PathCollection_3">
+    <path d="M 457.380862 45.082612 
+L 437.075431 85.693476 
+L 477.686294 85.693476 
+z
+" clip-path="url(#p87f001d9f6)" style="fill: #4f7f99; fill-opacity: 0.75"/>
+   </g>
+   <g id="PathCollection_4">
+    <path d="M 511.375441 211.642966 
+L 504.304374 225.785102 
+L 518.446509 225.785102 
+z
+" clip-path="url(#p87f001d9f6)" style="fill: #4f7f99; fill-opacity: 0.75"/>
+   </g>
+   <g id="PathCollection_5">
+    <path d="M 511.375441 95.840166 
+L 506.903306 104.784437 
+L 515.847577 104.784437 
+z
+" clip-path="url(#p87f001d9f6)" style="fill: #4f7f99; fill-opacity: 0.75"/>
+   </g>
+   <g id="PathCollection_6">
+    <path d="M 548.162957 238.536689 
+L 567.985612 218.714034 
+L 548.162957 198.891379 
+L 528.340302 218.714034 
+z
+" clip-path="url(#p87f001d9f6)" style="fill: #4f7f99; fill-opacity: 0.75"/>
+   </g>
+   <g id="PathCollection_7">
+    <path d="M 619.3646 94.06833 
+L 613.120628 106.556273 
+L 625.608571 106.556273 
+z
+" clip-path="url(#p87f001d9f6)" style="fill: #4f7f99; fill-opacity: 0.75"/>
+   </g>
+   <g id="PathCollection_8">
+    <path d="M 619.3646 95.607416 
+L 614.659715 105.017187 
+L 624.069485 105.017187 
+z
+" clip-path="url(#p87f001d9f6)" style="fill: #4f7f99; fill-opacity: 0.75"/>
+   </g>
+   <g id="PathCollection_9">
+    <path d="M 691.752936 21.248586 
+L 677.540614 49.67323 
+L 705.965258 49.67323 
+z
+" clip-path="url(#p87f001d9f6)" style="fill: #4f7f99; fill-opacity: 0.75"/>
+   </g>
+   <g id="PathCollection_10">
+    <path d="M 691.752936 58.068407 
+L 678.47318 84.627919 
+L 705.032692 84.627919 
+z
+" clip-path="url(#p87f001d9f6)" style="fill: #4f7f99; fill-opacity: 0.75"/>
+   </g>
+   <g id="PathCollection_11">
+    <path d="M 764.73462 204.733755 
+L 750.754341 232.694313 
+L 778.714899 232.694313 
+z
+" clip-path="url(#p87f001d9f6)" style="fill: #4f7f99; fill-opacity: 0.75"/>
+   </g>
+   <g id="PathCollection_12">
+    <path d="M 781.348337 225.263478 
+L 787.897781 218.714034 
+L 781.348337 212.16459 
+L 774.798892 218.714034 
+z
+" clip-path="url(#p87f001d9f6)" style="fill: #4f7f99; fill-opacity: 0.75"/>
+   </g>
+   <g id="PathCollection_13">
+    <path d="M 799.742094 205.531414 
+L 786.559474 231.896654 
+L 812.924715 231.896654 
+z
+" clip-path="url(#p87f001d9f6)" style="fill: #4f7f99; fill-opacity: 0.75"/>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 12px; font-family: sans-serif; text-anchor: start; fill: #24221d" x="175.234168" y="222.025284" transform="rotate(-0 175.234168 222.025284)">BIOT</text>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 12px; font-family: sans-serif; text-anchor: start; fill: #24221d" x="398.399179" y="147.411158" transform="rotate(-0 398.399179 147.411158)">LaBraM</text>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 12px; font-family: sans-serif; text-anchor: start; fill: #24221d" x="483.380862" y="68.699294" transform="rotate(-0 483.380862 68.699294)">NeuroLM</text>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 12px; font-family: sans-serif; text-anchor: end; fill: #24221d" x="503.375441" y="222.025284" transform="rotate(-0 503.375441 222.025284)">EEGPT</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 12px; font-family: sans-serif; text-anchor: end; fill: #24221d" x="503.375441" y="103.623551" transform="rotate(-0 503.375441 103.623551)">CBraMod</text>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 12px; font-family: sans-serif; text-anchor: start; fill: #24221d" x="562.162957" y="222.025284" transform="rotate(-0 562.162957 222.025284)">FEMBA</text>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 12px; font-family: sans-serif; text-anchor: start; fill: #24221d" x="627.3646" y="94.623551" transform="rotate(-0 627.3646 94.623551)">CodeBrain</text>
+   </g>
+   <g id="text_15">
+    <text style="font-size: 12px; font-family: sans-serif; text-anchor: start; fill: #24221d" x="627.3646" y="112.623551" transform="rotate(-0 627.3646 112.623551)">CSBrain</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 12px; font-family: sans-serif; text-anchor: start; fill: #24221d" x="705.752936" y="38.772158" transform="rotate(-0 705.752936 38.772158)">REVE</text>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 12px; font-family: sans-serif; text-anchor: start; fill: #24221d" x="705.752936" y="74.659413" transform="rotate(-0 705.752936 74.659413)">LUNA</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 12px; font-family: sans-serif; text-anchor: end; fill: #24221d" x="750.73462" y="222.025284" transform="rotate(-0 750.73462 222.025284)">ZUNA</text>
+   </g>
+   <g id="text_19">
+    <text style="font-size: 12px; font-family: sans-serif; text-anchor: start; fill: #24221d" x="787.348337" y="210.025284" transform="rotate(-0 787.348337 210.025284)">LuMamba</text>
+   </g>
+   <g id="text_20">
+    <text style="font-size: 12px; font-family: sans-serif; text-anchor: start; fill: #24221d" x="815.742094" y="228.025284" transform="rotate(-0 815.742094 228.025284)">ST-EEGFormer</text>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="PathCollection_14">
+    <path d="M 763.56 299.743413 
+C 765.051347 299.743413 766.481812 299.150895 767.536354 298.096354 
+C 768.590895 297.041812 769.183413 295.611347 769.183413 294.12 
+C 769.183413 292.628653 768.590895 291.198188 767.536354 290.143646 
+C 766.481812 289.089105 765.051347 288.496587 763.56 288.496587 
+C 762.068653 288.496587 760.638188 289.089105 759.583646 290.143646 
+C 758.529105 291.198188 757.936587 292.628653 757.936587 294.12 
+C 757.936587 295.611347 758.529105 297.041812 759.583646 298.096354 
+C 760.638188 299.150895 762.068653 299.743413 763.56 299.743413 
+L 763.56 299.743413 
+z
+" style="fill: none; stroke: #716b5e"/>
+   </g>
+   <g id="PathCollection_15">
+    <path d="M 854.28 304.12 
+C 856.932031 304.12 859.475799 303.066337 861.351068 301.191068 
+C 863.226337 299.315799 864.28 296.772031 864.28 294.12 
+C 864.28 291.467969 863.226337 288.924201 861.351068 287.048932 
+C 859.475799 285.173663 856.932031 284.12 854.28 284.12 
+C 851.627969 284.12 849.084201 285.173663 847.208932 287.048932 
+C 845.333663 288.924201 844.28 291.467969 844.28 294.12 
+C 844.28 296.772031 845.333663 299.315799 847.208932 301.191068 
+C 849.084201 303.066337 851.627969 304.12 854.28 304.12 
+L 854.28 304.12 
+z
+" style="fill: none; stroke: #716b5e"/>
+   </g>
+   <g id="PathCollection_16">
+    <path d="M 945 311.902794 
+C 949.716052 311.902794 954.239582 310.029087 957.574334 306.694334 
+C 960.909087 303.359582 962.782794 298.836052 962.782794 294.12 
+C 962.782794 289.403948 960.909087 284.880418 957.574334 281.545666 
+C 954.239582 278.210913 949.716052 276.337206 945 276.337206 
+C 940.283948 276.337206 935.760418 278.210913 932.425666 281.545666 
+C 929.090913 284.880418 927.217206 289.403948 927.217206 294.12 
+C 927.217206 298.836052 929.090913 303.359582 932.425666 306.694334 
+C 935.760418 310.029087 940.283948 311.902794 945 311.902794 
+" style="fill: none; stroke: #716b5e"/>
+   </g>
+   <g id="text_21">
+    <text style="font-size: 13px; font-family: sans-serif; text-anchor: end; fill: #716b5e" x="695.52" y="297.707187" transform="rotate(-0 695.52 297.707187)">parameters</text>
+   </g>
+   <g id="text_22">
+    <text style="font-size: 13px; font-family: sans-serif; text-anchor: start; fill: #716b5e" x="790.02" y="297.707187" transform="rotate(-0 790.02 297.707187)">10M</text>
+   </g>
+   <g id="text_23">
+    <text style="font-size: 13px; font-family: sans-serif; text-anchor: start; fill: #716b5e" x="880.74" y="297.707187" transform="rotate(-0 880.74 297.707187)">100M</text>
+   </g>
+   <g id="text_24">
+    <text style="font-size: 13px; font-family: sans-serif; text-anchor: start; fill: #716b5e" x="971.46" y="297.707187" transform="rotate(-0 971.46 297.707187)">1B</text>
+   </g>
+  </g>
+  <g id="text_25">
+   <text style="font-size: 14px; font-family: sans-serif; fill: #a8680f" transform="translate(25.757812 178.923438) rotate(-90)">pretraining EEG</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p87f001d9f6">
+   <rect x="131.04" y="6.192" width="866.88" height="232.2"/>
+  </clipPath>
+ </defs>
+</svg>

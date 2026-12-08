@@ -17,6 +17,20 @@
 
 ---
 
+# The specialists
+
+**EEGNet** @muted{sleep staging, motor imagery}
+
+@img[width=92%, center]{img/eeg_eegnet.svg}
+
+**Band power** @muted{seizure detection, brain age}
+
+@img[width=92%, center]{img/eeg_bandpower.svg}
+
+<p class="sources">EEGNet @cite{eegnet}</p>
+
+---
+
 # Foundation models vs. specialists
 
 @img[height=260px, center]{img/eeg/tasks.svg}
@@ -64,12 +78,11 @@
 
 @card[accent]{Question}{The FM papers feed raw signals. Does the classic alignment of each task still help a frozen FM?}
 
-@small{
-- Motor imagery: **Euclidean alignment**, the trials of each subject are whitened by their mean spatial covariance. Each subject is left out in turn.
-- Sleep: **CMMN**, the spectrum of each night is mapped to the mean spectrum of the training subjects. Train on young subjects, test on subjects over 65.
-- Both are unsupervised: no label of the test subject is used.
-- Same frozen encoders and probes, with and without alignment, next to EEGNet and CSP.
-}
+<img src="img/eeg_align_ea.svg" class="center" style="max-height: 150px; height: 150px; margin: .9em auto 0">
+
+<img src="img/eeg_align_cmmn.svg" class="center" style="max-height: 120px; height: 120px; margin: .7em auto 0">
+
+<p class="sources">Euclidean alignment @cite{euclidean} · CMMN @cite{cmmn}</p>
 
 ---
 
@@ -91,11 +104,7 @@
 
 @card[accent]{Question}{The probe reads the last block by default. Is it the best one?}
 
-@small{
-- The features after **every block** of each model, read by the same linear probe.
-- The block and the regularisation are chosen by cross-validation on the **training subjects only**, then scored once on the test subjects.
-- Sleep staging (6 training, 4 test subjects) and motor imagery (each subject left out in turn).
-}
+<img src="img/eeg_layers.svg" class="center" style="max-width: 100%; width: 100%; margin-top: 1.2em">
 
 ---
 
@@ -176,13 +185,31 @@
 
 ---
 
-# Take-home messages
+# Everything is reproducible
 
-@small{
-1. EEG FMs are **good feature extractors** for many tasks, but they do not yet replace the specialist.
-2. A few improvements help: **alignment** and **early blocks**.
-3. The main benefit of spatial strategies is **robustness**, not accuracy.
-4. A generic TSFM can beat EEG FMs, even without EEG pretraining. Is **simulation enough** to learn useful features?
-}
+@img[width=96%, center]{img/eeg_repro.svg}
 
-> EEG FMs are a good starting point for many tasks, but they are not yet a silver bullet.
+```python
+from braindecode.models import Labram, CBraMod, REVE
+model = Labram.from_pretrained("braindecode/labram-pretrained")
+```
+
+---
+
+# Open challenges: simulate EEG
+
+@img[width=100%, center]{img/eeg_challenge_sim.svg}
+
+> Mantis never saw EEG. Can EEG-specific simulation do better than real corpora?
+
+<p class="sources">Mantis @cite{mantis} · MantisV2 @cite{mantisv2} · CauKer @cite{cauker}</p>
+
+---
+
+# Open challenges: new designs
+
+<img src="img/eeg_challenge_design.svg" class="center" style="width: 100%; margin: 2.2em auto 1.2em">
+
+> Most EEG tasks are discriminative: learn from classification FMs.
+
+<p class="sources">Mantis @cite{mantis} · TimeEE @cite{timee}</p>

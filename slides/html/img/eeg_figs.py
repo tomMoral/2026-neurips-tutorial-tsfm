@@ -164,41 +164,56 @@ save("eeg_montage.svg", 980, 225, s)
 
 # Spatial and temporal attention: which tokens the black one attends to, rows are electrodes, columns are time
 pats = [("Full", "LaBraM, REVE", lambda c, t: True), ("Criss-cross", "CBraMod", lambda c, t: c == 1 or t == 2),
-        ("Sparse by region", "CSBrain", lambda c, t: c in (0, 1) and t in (1, 2, 3)), ("Space, then time", "EEGPT, LUNA", None)]
+        ("Sparse by region", "CSBrain", lambda c, t: (c, t) in [(1, 4), (2, 1)]), ("Space, then time", "EEGPT, LUNA", None)]
+# CSBrain: 2 regions of 2 electrodes, 2 windows of 3 patches; the token sees the same position in the
+# other window, and one electrode (the summary) of the other region
 s = ""
 for k, (name, who, on) in enumerate(pats):
     x0 = 40 + 240 * k
     s += text(x0 + 75, 22, name, PRIMARY, 17, text_anchor="middle", font_weight="700") + text(x0 + 75, 42, who, MUTED, 13, text_anchor="middle")
     for c in range(4):
         for t in range(6):
-            me = (c, t) == (1, 2)
+            me = (c, t) == ((1, 1) if who == "CSBrain" else (1, 2))
             lit = on is not None and on(c, t)
             s += cell(x0 + 26 * t, 56 + 26 * c, 22, INK if me else ("#9cc3b0" if lit else CARD), INK if me else PRIMARY)
+    if who == "CSBrain":
+        dash = f'stroke="{ACCENT}" stroke-width="2.2" stroke-dasharray="6 4"'
+        s += f'<line x1="{x0 - 6}" y1="{56 + 26 * 2 - 2}" x2="{x0 + 26 * 6 + 2}" y2="{56 + 26 * 2 - 2}" {dash}/>'
+        s += f'<line x1="{x0 + 26 * 3 - 2}" y1="50" x2="{x0 + 26 * 3 - 2}" y2="{56 + 26 * 4 + 2}" {dash}/>'
     if on is None:
         s += "".join(f'<line x1="{x0 + 26 * t + 11}" y1="160" x2="{x0 + 26 * t + 11}" y2="174" stroke="{ACCENT}" stroke-width="1.5" marker-end="url(#eah)"/>' for t in range(6))
         s += "".join(cell(x0 + 26 * t, 178, 22, ACCENT, ACCENT, .4) for t in range(6))
 s += text(40, 196, "time →, rows = electrodes", MUTED, 13)
 save("eeg_attention.svg", 980, 210, s)
 
-# Model scaling on a log axis of parameters
-D, XL = 165, 60
-lx = lambda e: XL + (e - 5) * D
-s = f'<line x1="{XL}" y1="120" x2="{lx(10) + 20}" y2="120" stroke="{RULE}" stroke-width="2"/>'
+# Model scaling: parameters (log, x) against pretraining hours (log, y), plus a row for no pretraining.
+# Hours from slides/review/1-methods.md (CBraMod, CodeBrain: largest run of their scaling study).
+# LaBraM sizes: Base 5.8M, Large 46M, Huge 369M (LaBraM paper). EEGPT is left out: hours not in the review.
+DX, DY, XL, YB = 150, 70, 130, 218
+lx = lambda e: XL + (e - 5) * DX
+ly = lambda e: YB - 50 - (e - 3) * DY
+NONE, AX = YB - 12, YB + 8
+s = (f'<line x1="{XL}" y1="{AX}" x2="{lx(10) + 25}" y2="{AX}" stroke="{RULE}" stroke-width="2"/>'
+     f'<line x1="{XL}" y1="{AX}" x2="{XL}" y2="{ly(5) - 20}" stroke="{RULE}" stroke-width="2"/>')
 for e, lab in [(5, "100K"), (6, "1M"), (7, "10M"), (8, "100M"), (9, "1B"), (10, "10B")]:
-    s += f'<line x1="{lx(e)}" y1="114" x2="{lx(e)}" y2="126" stroke="{RULE}"/>' + text(lx(e), 142, lab, MUTED, 13, text_anchor="middle")
-s += text(XL - 10, 125, "params", MUTED, 13, text_anchor="end")
-for e, name, up, note, color in [(5.18, "CTNet", 1, ["~150K, specialist:", "competitive (NeuralBench)"], ACCENT), (6.69, "CBraMod", 1, ["~4.9M"], PRIMARY),
-                                 (7.00, "EEGPT", 0, ["10M, on par", "with CBraMod"], PRIMARY), (7.84, "REVE", 1, ["69M: no better than", "compact models"], PRIMARY),
-                                 (8.17, "CodeBrain", 0, ["up to 147M"], PRIMARY), (9.23, "NeuroLM", 1, ["1.7B: below", "LaBraM downstream"], PRIMARY)]:
-    x = lx(e)
-    s += f'<circle cx="{x}" cy="120" r="6" fill="{color}"/>'
-    if up:
-        s += f'<line x1="{x}" y1="112" x2="{x}" y2="96" stroke="{color}" stroke-opacity=".6"/>' + text(x, 90, name, color, 15, text_anchor="middle", font_weight="700")
-        s += lines(x, 90 - 18 * len(note), note, INK, 13, text_anchor="middle")
-    else:
-        s += f'<line x1="{x}" y1="128" x2="{x}" y2="150" stroke="{color}" stroke-opacity=".6"/>' + text(x, 168, name, color, 15, text_anchor="middle", font_weight="700")
-        s += lines(x, 186, note, INK, 13, text_anchor="middle")
-save("eeg_scaling.svg", 980, 215, s)
+    s += f'<line x1="{lx(e)}" y1="{AX - 5}" x2="{lx(e)}" y2="{AX + 5}" stroke="{RULE}"/>' + text(lx(e), AX + 22, lab, MUTED, 13, text_anchor="middle")
+s += text(lx(10) + 32, AX + 5, "params", MUTED, 13)
+for e, lab in [(3, "1k h"), (4, "10k h"), (5, "100k h")]:
+    s += (f'<line x1="{XL - 5}" y1="{ly(e)}" x2="{XL + 5}" y2="{ly(e)}" stroke="{RULE}"/>'
+          f'<line x1="{XL + 5}" y1="{ly(e)}" x2="{lx(10)}" y2="{ly(e)}" stroke="{RULE}" stroke-dasharray="2 4"/>'
+          + text(XL - 10, ly(e) + 5, lab, ACCENT, 13, text_anchor="end"))
+s += text(XL - 10, NONE + 5, "none", ACCENT, 13, text_anchor="end")
+s += text(40, ly(4), "pretraining hours", ACCENT, 14, text_anchor="middle", transform=f"rotate(-90 40 {ly(4)})")
+# LaBraM: three sizes on the same 2.5k h
+y = ly(3.40)
+s += f'<line x1="{lx(6.76)}" y1="{y}" x2="{lx(8.57)}" y2="{y}" stroke="{PRIMARY}" stroke-opacity=".6" stroke-width="2"/>'
+s += "".join(f'<circle cx="{lx(x)}" cy="{y}" r="6" fill="{PRIMARY}"/>' for x in (6.76, 7.66, 8.57))
+s += text(lx(7.66), y + 22, "LaBraM", PRIMARY, 15, text_anchor="middle", font_weight="700")
+for e, h, name, dx, dy, anchor in [(6.69, 3.95, "CBraMod", -9, -8, "end"), (8.17, 3.95, "CodeBrain", 0, -12, "middle"),
+                                   (7.84, 4.78, "REVE", -11, 5, "end"), (9.23, 4.40, "NeuroLM", 0, -12, "middle")]:
+    s += f'<circle cx="{lx(e)}" cy="{ly(h)}" r="6" fill="{PRIMARY}"/>' + text(lx(e) + dx, ly(h) + dy, name, PRIMARY, 15, text_anchor=anchor, font_weight="700")
+s += f'<circle cx="{lx(5.18)}" cy="{NONE}" r="6" fill="{ACCENT}"/>' + text(lx(5.18) + 11, NONE + 5, "CTNet", ACCENT, 15, font_weight="700")
+save("eeg_scaling.svg", 980, 255, s)
 
 # Open questions: what converged, what is open, and the question each open choice raises
 s = (f'<defs><marker id="eor" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">'
@@ -215,10 +230,340 @@ for k, t in enumerate(["spatial encoding", "attention pattern", "evaluation prot
     open_y.append(y + 17)
     s += f'<rect x="345" y="{y}" width="200" height="34" rx="5" fill="#f1e6d2" stroke="{ACCENT}" stroke-opacity=".7"/>' + text(361, y + 22, "?", ACCENT, 15, font_weight="700") + text(378, y + 22, t, INK, 15)
 q_y = []
-for k, t in enumerate(["Does the spatial mechanism help?", "Which layer should we read?", "How many labels are needed?", "Is an EEG FM better than a generic TSFM?"]):
-    y = 44 + 63 * k
-    q_y.append(y + 22)
-    s += f'<rect x="650" y="{y}" width="300" height="44" rx="5" fill="{CARD}" stroke="{INK}" stroke-opacity=".4"/>' + text(800, y + 27, t, INK, 15, text_anchor="middle")
-for a, b in [(0, 0), (1, 0), (2, 1), (2, 2), (3, 3), (4, 3)]:
+for k, t in enumerate(["Does the spatial mechanism help?", "Does aligning the data help?", "Which layer should we read?",
+                       "How many labels are needed?", "Is an EEG FM better than a generic TSFM?"]):
+    y = 44 + 50 * k
+    q_y.append(y + 20)
+    s += f'<rect x="650" y="{y}" width="300" height="40" rx="5" fill="{CARD}" stroke="{INK}" stroke-opacity=".4"/>' + text(800, y + 25, t, INK, 15, text_anchor="middle")
+for a, b in [(0, 0), (1, 0), (2, 1), (2, 2), (2, 3), (3, 4), (4, 4)]:
     s += f'<line x1="547" y1="{open_y[a]}" x2="646" y2="{q_y[b]}" stroke="{RULE}" stroke-width="1.6" marker-end="url(#eor)"/>'
 save("eeg_open.svg", 980, 300, s)
+
+# EEGNet: EEG (electrodes x time) -> temporal filters -> spatial filter per band -> pooled features -> class
+s = ""
+s += text(85, 22, "EEG window", MUTED, 14, text_anchor="middle")
+for k in range(4):
+    s += trace(20, 48 + 26 * k, 130, k, amp=7)
+s += text(85, 168, "electrodes × time", MUTED, 13, text_anchor="middle")
+s += arrow(165, 90, 205, 90)
+# temporal convolution: a few band-pass filters, each a stack of filtered copies
+s += text(300, 22, "temporal conv", PRIMARY, 15, text_anchor="middle", font_weight="700")
+for f, (freq, col) in enumerate([(10, PRIMARY), (22, ACCENT), (40, MUTED)]):
+    x0, y0 = 220 + 12 * f, 40 + 12 * f
+    s += f'<rect x="{x0}" y="{y0}" width="130" height="90" rx="4" fill="{CARD}" stroke="{col}" stroke-width="1.5"/>'
+xs = np.linspace(0, 110, 80)
+for k in range(4):
+    y = 74 + 18 * k
+    s += '<path d="M' + " L".join(f"{254 + x:.1f},{y + 6 * np.sin(x / 110 * 40 + k):.1f}" for x in xs) + f'" fill="none" stroke="{MUTED}" stroke-width="1.2"/>'
+s += text(300, 168, "one band-pass filter per map", MUTED, 13, text_anchor="middle")
+s += arrow(390, 90, 430, 90)
+# spatial depthwise convolution: electrodes of each map summed into one row
+s += text(520, 22, "spatial conv", PRIMARY, 15, text_anchor="middle", font_weight="700")
+for k in range(4):
+    s += cell(445, 46 + 24 * k, 18, TINT, PRIMARY)
+    s += f'<line x1="465" y1="{55 + 24 * k}" x2="560" y2="91" stroke="{PRIMARY}" stroke-opacity=".5" stroke-width="1.3"/>'
+s += f'<rect x="562" y="80" width="40" height="22" rx="3" fill="{PRIMARY}" fill-opacity=".25" stroke="{PRIMARY}"/>'
+s += text(520, 168, "weights over electrodes, per filter", MUTED, 13, text_anchor="middle")
+s += arrow(620, 90, 660, 90)
+# separable conv + pooling
+s += text(730, 22, "pool + conv", PRIMARY, 15, text_anchor="middle", font_weight="700")
+for k in range(5):
+    s += cell(672 + 24 * k, 80, 20, TINT, PRIMARY)
+s += text(730, 168, "summarise over time", MUTED, 13, text_anchor="middle")
+s += arrow(800, 90, 840, 90)
+s += box(850, 66, 110, 48, f"{ACCENT}22", ACCENT)
+s += text(905, 96, "class", INK, 15, text_anchor="middle", font_weight="700")
+s += text(905, 168, "trained end to end", MUTED, 13, text_anchor="middle")
+save("eeg_eegnet.svg", 980, 180, s)
+
+# Band power: EEG window -> spectrum (Welch) -> mean log power in 5 bands -> features
+s = ""
+s += text(85, 22, "EEG window", MUTED, 14, text_anchor="middle")
+for k in range(4):
+    s += trace(20, 48 + 26 * k, 130, k + 3, amp=7)
+s += text(85, 168, "each electrode", MUTED, 13, text_anchor="middle")
+s += arrow(165, 90, 205, 90)
+# spectrum with five shaded bands, log frequency axis
+s += text(390, 22, "power spectrum (Welch)", PRIMARY, 15, text_anchor="middle", font_weight="700")
+fx = lambda f: 225 + (np.log(f) - np.log(.5)) / (np.log(45) - np.log(.5)) * 330
+bands = [("δ", .5, 4), ("θ", 4, 8), ("α", 8, 13), ("β", 13, 30), ("γ", 30, 45)]
+for k, (name, lo, hi) in enumerate(bands):
+    s += f'<rect x="{fx(lo):.1f}" y="40" width="{fx(hi) - fx(lo):.1f}" height="100" fill="{PRIMARY if k % 2 == 0 else ACCENT}" fill-opacity=".12"/>'
+    s += text((fx(lo) + fx(hi)) / 2, 156, name, INK, 15, text_anchor="middle", font_weight="700")
+f = np.geomspace(.5, 45, 120)
+p = 58 + 72 * (np.log(f) - np.log(.5)) / (np.log(45) - np.log(.5)) - 22 * np.exp(-((f - 10.5) / 1.8) ** 2)
+s += '<path d="M' + " L".join(f"{fx(a):.1f},{b:.1f}" for a, b in zip(f, p)) + f'" fill="none" stroke="{PRIMARY}" stroke-width="2"/>'
+s += f'<line x1="{fx(.5)}" y1="140" x2="{fx(45)}" y2="140" stroke="{RULE}"/>'
+s += text(390, 176, "frequency (Hz)", MUTED, 13, text_anchor="middle")
+s += arrow(575, 90, 615, 90)
+# five log powers per electrode
+s += text(700, 22, "log power per band", PRIMARY, 15, text_anchor="middle", font_weight="700")
+for k, (h, (name, _, _)) in enumerate(zip([62, 44, 52, 30, 18], bands)):
+    x = 640 + 26 * k
+    s += f'<rect x="{x}" y="{130 - h}" width="20" height="{h}" rx="2" fill="{PRIMARY if k % 2 == 0 else ACCENT}" fill-opacity=".7"/>'
+    s += text(x + 10, 156, name, INK, 15, text_anchor="middle", font_weight="700")
+s += arrow(780, 90, 820, 90)
+s += box(830, 58, 130, 64, f"{ACCENT}22", ACCENT)
+s += text(895, 85, "kNN (seizures)", INK, 14, text_anchor="middle")
+s += text(895, 107, "ridge (age)", INK, 14, text_anchor="middle")
+s += text(895, 168, "nothing learned", MUTED, 13, text_anchor="middle")
+save("eeg_bandpower.svg", 980, 185, s)
+
+# Euclidean alignment: the covariances of each subject, before and after whitening by the subject's mean covariance
+BLUE = "#3b6fa8"
+SUBJ = [PRIMARY, ACCENT, BLUE]
+
+
+def ellipse(cx, cy, rx, ry, angle, color, op=.18):
+    return (f'<ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="{rx:.1f}" ry="{ry:.1f}" transform="rotate({angle:.0f} {cx:.1f} {cy:.1f})" '
+            f'fill="{color}" fill-opacity="{op}" stroke="{color}" stroke-width="1.4"/>')
+
+
+rng = np.random.default_rng(1)
+s = text(190, 22, "one covariance per trial", PRIMARY, 15, text_anchor="middle", font_weight="700")
+for k, (cx, cy, ang, rx, ry) in enumerate([(85, 95, 20, 34, 14), (190, 70, 70, 30, 12), (295, 110, -35, 40, 16)]):
+    for _ in range(4):
+        s += ellipse(cx + rng.normal(0, 6), cy + rng.normal(0, 6), rx * rng.uniform(.85, 1.15), ry * rng.uniform(.85, 1.15),
+                     ang + rng.normal(0, 8), SUBJ[k])
+    s += text(cx, cy + 58, f"subject {k + 1}", SUBJ[k], 13, text_anchor="middle", font_weight="700")
+s += text(475, 22, "Motor imagery: Euclidean alignment", ACCENT, 16, text_anchor="middle", font_weight="700")
+s += arrow(395, 95, 555, 95)
+s += text(475, 80, "whiten each subject", INK, 14, text_anchor="middle")
+s += text(475, 122, "by its mean covariance", MUTED, 13, text_anchor="middle")
+s += text(475, 140, "no label needed", ACCENT, 13, text_anchor="middle", font_weight="700")
+s += text(760, 22, "same reference for every subject", PRIMARY, 15, text_anchor="middle", font_weight="700")
+for k in range(3):
+    for _ in range(4):
+        s += ellipse(760 + rng.normal(0, 7), 95 + rng.normal(0, 7), 30 * rng.uniform(.85, 1.15), 26 * rng.uniform(.85, 1.15),
+                     rng.uniform(0, 180), SUBJ[k], .1)
+s += f'<circle cx="760" cy="95" r="28" fill="none" stroke="{INK}" stroke-width="1.6" stroke-dasharray="5 4"/>'
+s += text(830, 160, "mean = identity", INK, 13, text_anchor="middle")
+save("eeg_align_ea.svg", 980, 175, s)
+
+# CMMN: the spectrum of each night, mapped by a filter onto the mean spectrum of the training subjects
+fx = lambda f: (np.log(f) - np.log(.5)) / (np.log(45) - np.log(.5))
+f = np.geomspace(.5, 45, 100)
+base = lambda shift, tilt, peak: 48 + 50 * fx(f) * tilt + shift - peak * np.exp(-((f - 12.5) / 1.5) ** 2)
+curves = [base(0, 1.0, 9), base(-10, .85, 13), base(10, 1.15, 4)]
+bary = base(0, 1.0, 9)
+
+
+def spectra(x0, ys, w=300):
+    return "".join('<path d="M' + " L".join(f"{x0 + w * fx(a):.1f},{b:.1f}" for a, b in zip(f, y)) +
+                   f'" fill="none" stroke="{SUBJ[k]}" stroke-width="2"/>' for k, y in enumerate(ys))
+
+
+s = text(190, 22, "one spectrum per night", PRIMARY, 15, text_anchor="middle", font_weight="700")
+s += spectra(40, curves)
+s += f'<line x1="40" y1="115" x2="340" y2="115" stroke="{RULE}"/>' + text(190, 131, "frequency", MUTED, 13, text_anchor="middle")
+s += text(475, 22, "Sleep: CMMN", ACCENT, 16, text_anchor="middle", font_weight="700")
+s += arrow(395, 70, 555, 70)
+s += text(475, 58, "one filter per subject", INK, 14, text_anchor="middle")
+s += text(475, 92, "to the mean spectrum", MUTED, 13, text_anchor="middle")
+s += text(475, 109, "no label needed", ACCENT, 13, text_anchor="middle", font_weight="700")
+s += text(760, 22, "same spectrum for every night", PRIMARY, 15, text_anchor="middle", font_weight="700")
+s += spectra(610, [bary + d for d in (-1.5, 0, 1.5)])
+s += '<path d="M' + " L".join(f"{610 + 300 * fx(a):.1f},{b:.1f}" for a, b in zip(f, bary)) + f'" fill="none" stroke="{INK}" stroke-width="1.6" stroke-dasharray="5 4"/>'
+s += f'<line x1="610" y1="115" x2="910" y2="115" stroke="{RULE}"/>' + text(760, 131, "frequency", MUTED, 13, text_anchor="middle")
+save("eeg_align_cmmn.svg", 980, 140, s)
+
+# Which layer to probe: a linear probe on the features after each block, the block chosen on the training subjects
+s = text(70, 30, "EEG window", MUTED, 14, text_anchor="middle")
+for k in range(3):
+    s += trace(15, 55 + 18 * k, 110, k, amp=5)
+s += arrow(132, 72, 160, 72)
+names = ["input", "block 1", "block 2", "block 3", "…", "block L"]
+xb = [170 + 92 * k for k in range(len(names))]
+s += f'<rect x="{xb[0] - 8}" y="38" width="{xb[-1] + 78 - xb[0] + 16}" height="68" rx="8" fill="{PRIMARY}" fill-opacity=".06" stroke="{PRIMARY}" stroke-dasharray="5 4"/>'
+s += text((xb[0] + xb[-1] + 70) / 2, 28, "frozen foundation model", PRIMARY, 15, text_anchor="middle", font_weight="700")
+best = 2
+for k, (x, n) in enumerate(zip(xb, names)):
+    if n == "…":
+        s += text(x + 35, 78, "…", MUTED, 22, text_anchor="middle")
+        continue
+    s += box(x, 50, 70, 44, "#dce8e1" if k else CARD, PRIMARY) + text(x + 35, 77, n, INK, 14, text_anchor="middle")
+    if k < len(names) - 1:
+        s += f'<line x1="{x + 70}" y1="72" x2="{x + 92}" y2="72" stroke="{PRIMARY}" stroke-width="1.5"/>'
+    hot = k == best
+    s += f'<line x1="{x + 35}" y1="94" x2="{x + 35}" y2="128" stroke="{ACCENT}" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#eah)"/>'
+    s += (f'<rect x="{x + 7}" y="132" width="56" height="28" rx="5" fill="{ACCENT if hot else CARD}" fill-opacity="{.35 if hot else 1}" '
+          f'stroke="{ACCENT}" stroke-width="{2.2 if hot else 1.2}"/>' + text(x + 35, 151, "probe", INK, 13, text_anchor="middle"))
+s += text(xb[best] + 44, 181, "★ best on training subjects", ACCENT, 13, font_weight="700")
+s += text(xb[-1] + 35, 181, "default: last block", MUTED, 13, text_anchor="middle")
+# the chosen block, then a single test score
+s += (f'<path d="M{xb[best] + 35},160 V206 H{xb[-1] + 193} V180" fill="none" stroke="{ACCENT}" stroke-width="2" '
+      f'marker-end="url(#eah)"/>')
+s += box(xb[-1] + 118, 118, 150, 56, f"{ACCENT}22", ACCENT)
+s += text(xb[-1] + 193, 141, "score once on", INK, 14, text_anchor="middle") + text(xb[-1] + 193, 160, "test subjects", INK, 14, text_anchor="middle", font_weight="700")
+save("eeg_layers.svg", 980, 215, s)
+
+# Open challenge 1: simulate EEG. Ingredients -> sources in a head -> projected on any montage -> synthetic EEG -> pretrain
+s = text(95, 24, "ingredients", PRIMARY, 16, text_anchor="middle", font_weight="700")
+xs = np.linspace(0, 120, 90)
+icons = [("rhythms", lambda x: 10 * np.sin(x / 120 * 6 * 2 * np.pi)),
+         ("1/f background", lambda x: 14 - 26 * (1 - np.exp(-x / 25))),
+         ("spindles, seizures", lambda x: 12 * np.exp(-((x - 60) / 18) ** 2) * np.sin(x / 120 * 14 * 2 * np.pi)),
+         ("artefacts", lambda x: np.where(abs(x - 70) < 6, -14 + 2.3 * abs(x - 70), 0) + 2 * np.sin(x / 7))]
+for k, (name, fn) in enumerate(icons):
+    y = 58 + 48 * k
+    s += '<path d="M' + " L".join(f"{35 + x:.1f},{y + v:.1f}" for x, v in zip(xs, fn(xs))) + f'" fill="none" stroke="{ACCENT}" stroke-width="1.8"/>'
+    s += text(95, y + 26, name, MUTED, 12, text_anchor="middle")
+s += arrow(180, 135, 220, 135)
+# head with a few sources
+s += text(320, 24, "sources in a head", PRIMARY, 16, text_anchor="middle", font_weight="700")
+s += f'<circle cx="320" cy="135" r="80" fill="{CARD}" stroke="{RULE}" stroke-width="2"/>'
+s += f'<path d="M308,56 L320,40 L332,56" fill="none" stroke="{RULE}" stroke-width="2"/>'
+for cx, cy, ang in [(290, 110, 30), (345, 150, -60), (315, 180, 90), (350, 100, 160)]:
+    dx, dy = 16 * np.cos(np.radians(ang)), 16 * np.sin(np.radians(ang))
+    s += f'<circle cx="{cx}" cy="{cy}" r="5" fill="{ACCENT}"/>'
+    s += f'<line x1="{cx}" y1="{cy}" x2="{cx + dx:.1f}" y2="{cy + dy:.1f}" stroke="{ACCENT}" stroke-width="2.2" marker-end="url(#eah)"/>'
+s += arrow(412, 135, 455, 135)
+s += text(434, 118, "head", MUTED, 12, text_anchor="middle") + text(434, 158, "model", MUTED, 12, text_anchor="middle")
+# any montage: two scalps with different electrode sets
+s += text(560, 24, "any montage", PRIMARY, 16, text_anchor="middle", font_weight="700")
+few = [(0, 0), (-20, -14), (20, -14), (-20, 14), (20, 14)]
+many = [(r * np.cos(a), r * np.sin(a)) for r, n in [(0, 1), (15, 6), (30, 12)] for a in np.linspace(0, 2 * np.pi, n, endpoint=False)]
+for cy, pts in [(85, few), (185, many)]:
+    s += f'<circle cx="560" cy="{cy}" r="42" fill="{CARD}" stroke="{RULE}" stroke-width="1.6"/>'
+    for dx, dy in pts:
+        s += f'<circle cx="{560 + dx:.1f}" cy="{cy + dy:.1f}" r="3.2" fill="{PRIMARY}"/>'
+s += arrow(615, 135, 655, 135)
+# synthetic EEG
+s += text(735, 24, "synthetic EEG", PRIMARY, 16, text_anchor="middle", font_weight="700")
+for k in range(6):
+    s += trace(670, 60 + 30 * k, 130, k + 1, amp=6)
+s += text(735, 248, "with labels for free", ACCENT, 13, text_anchor="middle", font_weight="700")
+s += arrow(815, 135, 855, 135)
+s += box(862, 108, 105, 54, f"{PRIMARY}22", PRIMARY) + text(914, 132, "pretrain", INK, 15, text_anchor="middle", font_weight="700") + text(914, 151, "an EEG FM", INK, 14, text_anchor="middle")
+save("eeg_challenge_sim.svg", 980, 260, s)
+
+# Open challenge 2: from reconstruction to discrimination
+s = ""
+# today: masked reconstruction
+s += text(240, 24, "today: reconstruct", MUTED, 17, text_anchor="middle", font_weight="700")
+for c in range(3):
+    for t in range(5):
+        hid = (c, t) in [(0, 1), (1, 3), (2, 0), (2, 2)]
+        s += cell(40 + 26 * t, 56 + 26 * c, 22, ACCENT if hid else TINT, ACCENT if hid else PRIMARY, .45 if hid else 1)
+        if hid:
+            s += text(51 + 26 * t, 72 + 26 * c, "?", INK, 13, text_anchor="middle", font_weight="700")
+s += arrow(178, 95, 210, 95)
+s += box(216, 70, 110, 50, "#dce8e1", PRIMARY) + text(271, 100, "transformer", INK, 14, text_anchor="middle")
+s += arrow(332, 95, 364, 95)
+s += text(410, 90, "fill in the", INK, 14, text_anchor="middle") + text(410, 108, "hidden patches", INK, 14, text_anchor="middle")
+s += text(240, 160, "borrowed from vision", MUTED, 13, text_anchor="middle")
+# divider
+s += f'<line x1="490" y1="30" x2="490" y2="175" stroke="{RULE}" stroke-width="1.5" stroke-dasharray="5 5"/>'
+s += arrow(478, 95, 528, 95, ACCENT)
+# challenge: discriminate, as classification FMs do
+s += text(740, 24, "challenge: discriminate", ACCENT, 17, text_anchor="middle", font_weight="700")
+for k, col in enumerate([PRIMARY, PRIMARY, ACCENT]):
+    s += trace(545, 60 + 28 * k, 90, k, amp=5).replace(f'stroke="{PRIMARY}"', f'stroke="{col}"')
+s += text(590, 150, "a few labelled", MUTED, 12, text_anchor="middle") + text(590, 165, "windows + a query", MUTED, 12, text_anchor="middle")
+s += arrow(645, 95, 677, 95)
+s += box(683, 70, 120, 50, f"{ACCENT}22", ACCENT) + text(743, 92, "classification", INK, 14, text_anchor="middle") + text(743, 110, "FM", INK, 14, text_anchor="middle")
+s += arrow(809, 95, 841, 95)
+for k, lab in enumerate(["sleep stage", "left / right", "seizure"]):
+    s += f'<rect x="848" y="{58 + 27 * k}" width="112" height="22" rx="4" fill="{CARD}" stroke="{ACCENT}"/>' + text(904, 74 + 27 * k, lab, INK, 13, text_anchor="middle")
+s += text(743, 142, "contrastive (Mantis)", MUTED, 12, text_anchor="middle") + text(743, 158, "in-context (TimeEE)", MUTED, 12, text_anchor="middle")
+save("eeg_challenge_design.svg", 980, 180, s)
+
+# Pretraining objectives: the same masked token, four targets
+s = ""
+for c in range(3):
+    for t in range(5):
+        me = (c, t) == (1, 2)
+        s += cell(330 + 26 * t, 22 + 26 * c, 22, ACCENT if me else TINT, ACCENT if me else PRIMARY, .5 if me else 1)
+s += text(341 + 52, 61, "?", INK, 14, text_anchor="middle", font_weight="700")
+s += text(315, 52, "masked patch", MUTED, 13, text_anchor="end")
+s += arrow(465, 61, 500, 61)
+s += box(506, 38, 120, 46, "#dce8e1", PRIMARY) + text(566, 66, "transformer", INK, 14, text_anchor="middle")
+s += text(650, 66, "predicts the hidden patch as…", MUTED, 13)
+cols = [("raw waveform", "CBraMod, REVE, LUNA"), ("a discrete code (VQ)", "LaBraM, NeuroLM, BrainOmni"),
+        ("band power", "SpecBraM (preprint)"), ("a latent (JEPA-like)", "EEGPT")]
+for k, (name, who) in enumerate(cols):
+    x0 = 20 + 240 * k
+    s += f'<path d="M566,86 C566,110 {x0 + 110},104 {x0 + 110},124" fill="none" stroke="{RULE}" stroke-width="1.6" marker-end="url(#eor)"/>'
+    s += f'<rect x="{x0}" y="128" width="220" height="150" rx="6" fill="{CARD}" stroke="{PRIMARY}" stroke-opacity=".5"/>'
+    s += text(x0 + 110, 152, name, PRIMARY, 15, text_anchor="middle", font_weight="700")
+    s += text(x0 + 110, 268, who, MUTED, 12, text_anchor="middle")
+# 1. raw waveform: the samples, MSE
+x0 = 20
+s += trace(x0 + 30, 200, 160, 1, amp=14).replace(f'stroke="{PRIMARY}"', f'stroke="{ACCENT}"')
+s += text(x0 + 110, 245, "mean squared error", INK, 13, text_anchor="middle")
+# 2. discrete code: a codebook, one entry chosen
+x0 = 260
+for i in range(8):
+    hot = i == 5
+    s += f'<rect x="{x0 + 22 + 22 * i}" y="182" width="18" height="30" rx="2" fill="{ACCENT if hot else TINT}" fill-opacity="{.6 if hot else 1}" stroke="{ACCENT if hot else PRIMARY}"/>'
+s += text(x0 + 22 + 22 * 5 + 9, 177, "#6", ACCENT, 12, text_anchor="middle", font_weight="700")
+s += text(x0 + 110, 245, "classify among K codes", INK, 13, text_anchor="middle")
+# 3. band power: five bars
+x0 = 500
+for i, (h, b) in enumerate(zip([44, 30, 36, 20, 12], "δθαβγ")):
+    s += f'<rect x="{x0 + 50 + 26 * i}" y="{212 - h}" width="20" height="{h}" rx="2" fill="{PRIMARY if i % 2 == 0 else ACCENT}" fill-opacity=".7"/>'
+    s += text(x0 + 60 + 26 * i, 227, b, INK, 12, text_anchor="middle", font_weight="700")
+s += text(x0 + 110, 245, "power per frequency band", INK, 13, text_anchor="middle")
+# 4. latent: a second encoder (slow copy) embeds the full input
+x0 = 740
+s += box(x0 + 20, 172, 80, 40, "#dce8e1", PRIMARY) + text(x0 + 60, 190, "slow", INK, 12, text_anchor="middle") + text(x0 + 60, 205, "copy", INK, 12, text_anchor="middle")
+s += arrow(x0 + 104, 192, x0 + 130, 192)
+for i in range(4):
+    s += f'<rect x="{x0 + 136 + 15 * i}" y="182" width="12" height="20" rx="2" fill="{ACCENT}" fill-opacity="{.3 + .15 * i}" stroke="{ACCENT}"/>'
+s += text(x0 + 110, 245, "predict its embedding", INK, 13, text_anchor="middle")
+s = (f'<defs><marker id="eor" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">'
+     f'<path d="M0,0 L10,5 L0,10 z" fill="{RULE}"/></marker></defs>') + s
+save("eeg_objectives.svg", 980, 290, s)
+
+# Masking geometry (Guetschel et al.): a mask is a region of the head and a stretch of time
+s = text(150, 24, "space: a disc of radius r", PRIMARY, 16, text_anchor="middle", font_weight="700")
+s += f'<circle cx="150" cy="140" r="95" fill="{CARD}" stroke="{RULE}" stroke-width="2"/>'
+s += f'<path d="M136,47 L150,30 L164,47" fill="none" stroke="{RULE}" stroke-width="2"/>'
+mc, mr = (178, 118), 46
+s += f'<circle cx="{mc[0]}" cy="{mc[1]}" r="{mr}" fill="{ACCENT}" fill-opacity=".18" stroke="{ACCENT}" stroke-width="1.8" stroke-dasharray="5 4"/>'
+for gx in range(-3, 4):
+    for gy in range(-3, 4):
+        x, y = 150 + 26 * gx, 140 + 26 * gy
+        if (x - 150) ** 2 + (y - 140) ** 2 > 82 ** 2:
+            continue
+        hid = (x - mc[0]) ** 2 + (y - mc[1]) ** 2 < mr ** 2
+        s += f'<circle cx="{x}" cy="{y}" r="5" fill="{ACCENT if hid else PRIMARY}"/>'
+s += f'<line x1="{mc[0]}" y1="{mc[1]}" x2="{mc[0] + mr}" y2="{mc[1]}" stroke="{ACCENT}" stroke-width="2"/>'
+s += text(mc[0] + mr / 2, mc[1] - 6, "r", ACCENT, 15, text_anchor="middle", font_weight="700")
+# time
+s += text(450, 24, "time: a block of length L", PRIMARY, 16, text_anchor="middle", font_weight="700")
+s += f'<rect x="440" y="50" width="70" height="180" fill="{ACCENT}" fill-opacity=".18" stroke="{ACCENT}" stroke-width="1.8" stroke-dasharray="5 4"/>'
+for k in range(6):
+    s += trace(330, 66 + 30 * k, 240, k, amp=6).replace(f'stroke="{PRIMARY}"', f'stroke="{ACCENT if 1 <= k <= 3 else PRIMARY}"')
+s += f'<line x1="440" y1="244" x2="510" y2="244" stroke="{ACCENT}" stroke-width="2"/>' + text(475, 262, "L", ACCENT, 15, text_anchor="middle", font_weight="700")
+# the trade-off, as a schematic
+s += text(790, 24, "the size of the mask matters", PRIMARY, 16, text_anchor="middle", font_weight="700")
+x0, x1, yb = 640, 940, 220
+s += f'<line x1="{x0}" y1="{yb}" x2="{x1}" y2="{yb}" stroke="{RULE}" stroke-width="2" marker-end="url(#eah)"/>'
+xs = np.linspace(0, 1, 80)
+ys = yb - 25 - 120 * np.exp(-((xs - .45) / .22) ** 2)
+s += '<path d="M' + " L".join(f"{x0 + 10 + 280 * a:.1f},{b:.1f}" for a, b in zip(xs, ys)) + f'" fill="none" stroke="{PRIMARY}" stroke-width="2.4"/>'
+px = x0 + 10 + 280 * .45
+s += f'<circle cx="{px:.1f}" cy="{yb - 145}" r="6" fill="{ACCENT}"/>' + text(px, yb - 157, "best: L ≈ 2 s, r ≈ 9 cm", ACCENT, 14, text_anchor="middle", font_weight="700")
+s += text(x0, yb + 20, "too small:", INK, 13) + text(x0, yb + 36, "neighbours give it away", MUTED, 12)
+s += text(x1, yb + 20, "too large:", INK, 13, text_anchor="end") + text(x1, yb + 36, "nothing to infer from", MUTED, 12, text_anchor="end")
+s += text(x1 + 8, yb + 5, "mask size", MUTED, 12)
+s += text(x0 - 6, yb - 80, "downstream", MUTED, 13, text_anchor="middle", transform=f"rotate(-90 {x0 - 6} {yb - 80})")
+save("eeg_masking.svg", 1000, 270, s)
+
+# Reproducible: pretrained EEG FMs from the Hugging Face Hub, through braindecode, into notebook 03
+s = ""
+for k, name in enumerate(["LaBraM", "CBraMod", "REVE", "…"]):
+    y = 20 + 44 * k
+    s += box(20, y, 150, 34, CARD, PRIMARY) + text(95, y + 23, name, INK, 15, text_anchor="middle", font_weight="700" if name != "…" else "400")
+    s += f'<line x1="172" y1="{y + 17}" x2="238" y2="104" stroke="{RULE}" stroke-width="1.6"/>'
+s += text(95, 205, "pretrained weights", MUTED, 13, text_anchor="middle") + text(95, 222, "(Hugging Face Hub)", MUTED, 13, text_anchor="middle")
+s += box(242, 72, 190, 64, f"{PRIMARY}22", PRIMARY) + text(337, 100, "braindecode", PRIMARY, 19, text_anchor="middle", font_weight="700")
+s += text(337, 122, "one API for EEG models", INK, 13, text_anchor="middle")
+s += arrow(438, 104, 488, 104)
+s += box(494, 72, 190, 64, f"{ACCENT}22", ACCENT) + text(589, 100, "notebook 03", INK, 17, text_anchor="middle", font_weight="700")
+s += text(589, 122, "runs on Colab", INK, 13, text_anchor="middle")
+s += arrow(690, 104, 740, 104)
+s += box(746, 72, 214, 64, CARD, INK) + text(853, 100, "every result", INK, 16, text_anchor="middle", font_weight="700")
+s += text(853, 122, "of this part, one section each", INK, 13, text_anchor="middle")
+save("eeg_repro.svg", 980, 230, s)
