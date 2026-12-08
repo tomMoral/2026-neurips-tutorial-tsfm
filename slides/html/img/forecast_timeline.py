@@ -2,7 +2,7 @@
 the benchmarks in a lane below.
 
 Run from this folder: python forecast_timeline.py. Models, dates, sizes and rows as in history.py; benchmark dates are
-their first arXiv versions.
+their first arXiv versions (CREF: NeurIPS 2026).
 """
 import re
 from pathlib import Path
@@ -14,7 +14,7 @@ from history import ACCENT, FORECAST, INK, MUTED, PAPER, PRIMARY, RECURRENT, ROW
 
 OUT = Path(__file__).parent / "forecast_timeline.svg"
 BENCH = [("ProbTS", "2023-10", 0), ("GIFT-Eval", "2024-10", 0), ("BOOM", "2025-05", 1), ("fev-bench", "2025-09", 0),
-         ("TS-Arena", "2025-12", 2), ("TIME", "2026-02", 1), ("FETS", "2026-04", 0), ("EnergyBench", "2026-11", 2)]
+         ("TS-Arena", "2025-12", 2), ("TIME", "2026-02", 1), ("FETS", "2026-04", 0), ("EnergyBench", "2026-11", 2), ("CREF", "2026-12", 0)]
 BENCH_Y = [1.85, 1.55, 1.25]
 
 fig, ax = plt.subplots(figsize=(14, 5.2), facecolor=PAPER)
