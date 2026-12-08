@@ -64,7 +64,7 @@
 
 @svg[steps=random|cpm|num|infer]{img/masks.svg}
 
-@uncover<6->{
+@uncover<4->{
 > Only the contiguous block trains what the forecast asks.
 }
 
