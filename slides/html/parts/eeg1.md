@@ -4,7 +4,7 @@
 
 # Foundation models for EEG
 
-One signal, many tasks, and what pretraining buys.
+From brain recordings to pretrained models, and how they hold up in practice.
 
 ---
 
