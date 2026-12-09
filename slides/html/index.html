@@ -86,6 +86,10 @@
     .reveal .sources { position: absolute; left: 2.4rem; right: 2.4rem; bottom: .3rem; margin: 0; padding: .3rem 4.5rem 0 0; border-top: 1px solid var(--tm-rule); font-size: 10px; line-height: 1.2; color: var(--tm-muted); }
     .reveal .sources .cite { font-size: 1em; }
     .reveal .slides section:has(.sources)::after { content: none; }
+    /* A page of a beamer PDF (img/pdf_part.py): the page brings its own footer and number */
+    .reveal .slides section.pdf-page::after, .reveal .slides section.pdf-page[data-kicker]::before { content: none; }
+    .reveal:has(section.pdf-page.present) .slide-number { display: none !important; }  /* reveal shows it with an inline style */
+    .reveal .pdf-link { position: absolute; display: block; }
     /* A slide whose body sits in the middle of the space under its title */
     .reveal .slides section.vcenter { display: flex !important; flex-direction: column; }
     .reveal .slides section.vcenter > .cols { margin: auto 0; align-items: center; }
@@ -160,16 +164,13 @@
 <!-- Closing -->
 <tm-include src="parts/debrief.md" kicker="Back from the notebook"></tm-include>
 <tm-include src="parts/closing.md" kicker="Taking stock"></tm-include>
-<tm-include src="parts/classification1.md" kicker="Classification: overview"></tm-include>
-<tm-include src="parts/classification2.md" kicker="Classification: Mantis"></tm-include>
-<tm-include src="parts/classification3.md" kicker="Classification: TimeEE"></tm-include>
-<tm-include src="parts/classification4.md" kicker="Classification: open challenges"></tm-include>
+<tm-include src="parts/classif_pdf.md" kicker="Classification"></tm-include>
 <tm-include src="parts/eeg1.md" kicker="EEG: challenges"></tm-include>
 <tm-include src="parts/eeg2.md" kicker="EEG: the literature"></tm-include>
 <tm-include src="parts/eeg3.md" kicker="EEG: in practice"></tm-include>
 <tm-include src="parts/conclusion.md" kicker="Conclusion"></tm-include>
 <tm-include src="parts/backlog.md" kicker="Backup"></tm-include>
-<tm-include src="parts/classification_appendix.md" kicker="Classification: appendix"></tm-include>
+<tm-include src="parts/classif_pdf_appendix.md" kicker="Classification: appendix"></tm-include>
 
 </div></div>
 <script src="lib/vendor/reveal/reveal.js"></script>
@@ -248,7 +249,7 @@
     });
     if (print) { printStills(); Reveal.on("pdf-ready", printStills); }
     // One number per slide as the audience sees it: the steps of an animation share it, the notebook results below a cue take the cue's
-    const scene = s => s.dataset.backgroundVideo?.match(/anim\/([A-Za-z]+)_\d{4}/)?.[1];
+    const scene = s => s.dataset.frame ?? s.dataset.backgroundVideo?.match(/anim\/([A-Za-z]+)_\d{4}/)?.[1];
     const number = [];
     slides.forEach((s, i) => {
       const prev = number.at(-1) ?? 0;
