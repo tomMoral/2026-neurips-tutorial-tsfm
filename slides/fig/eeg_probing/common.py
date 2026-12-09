@@ -401,6 +401,8 @@ def logreg_probe(Ftr, ytr, gtr, Fte, Cs=(1e-3, 1e-2, 1e-1, 1.0), n_pca=None, ret
                 init = _fit_logreg(A, ytr_t[tr], C, K, init, max_iter)
                 pred = (B @ init[0] + init[1]).argmax(1)
                 scores[j] += _bacc(ytr_t[va], pred, K)
+            del A, B, init, pred  # free the GPU before the next fold (wide features)
+            torch.cuda.empty_cache()
         best_C = Cs[int(np.argmax(scores))]
     A, (B,) = _standardize(Ftr, [Fte], n_pca)
     W, b = _fit_logreg(A, ytr_t, best_C, K, max_iter=max_iter)

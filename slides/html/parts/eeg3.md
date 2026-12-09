@@ -132,7 +132,7 @@
 @small{
 - Train on **1, 2, 4 or 8** labelled subjects, drawn at random, and test on held-out subjects.
 - Sleep staging: 40 subjects, young to old. Motor imagery: each of the 9 subjects left out in turn, 3 draws per size.
-- FM probes against EEGNet trained from scratch, and on motor imagery CSP and a Riemannian baseline.
+- FM probes against EEGNet trained from scratch.
 }
 
 ---
@@ -145,7 +145,7 @@
 
 @small{
 - On sleep, with 1 or 2 training subjects, FM probes beat EEGNet by @alert{6 to 8 points}. The gap closes by 8 subjects.
-- On motor imagery, FMs do not help with few labels: Riemann is best with 1 subject, then EEGNet.
+- On motor imagery, FMs do not help with few labels: EEGNet is ahead at every budget.
 }
 
 ---

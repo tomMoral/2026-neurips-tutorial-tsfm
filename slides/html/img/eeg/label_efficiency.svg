@@ -550,33 +550,6 @@
 <path transform="matrix(1,0,0,-1,392.65238,26.674525)" stroke-width="1" stroke-linecap="butt" stroke-miterlimit="10" stroke-linejoin="miter" fill="none" stroke="#716b5e" d="M-1.75-1.75H1.75V1.75H-1.75Z"/>
 </g>
 </g>
-<g clip-path="url(#clip_59)">
-<path transform="matrix(1,0,0,-1,0,153.94738)" stroke-width="1.4" stroke-linecap="butt" stroke-dasharray="5.18,2.24" stroke-linejoin="round" fill="none" stroke="#24221d" d="M254.8751 100.08722 308.17466 105.33469 339.35289 107.167568 361.47416 109.39372 378.63279 110.384899 392.65238 111.60886"/>
-<g clip-path="url(#clip_60)">
-<path transform="matrix(1,0,0,-1,254.8751,53.860155)" d="M0 1.75-1.75-1.75H1.75Z" fill="#24221d"/>
-<path transform="matrix(1,0,0,-1,254.8751,53.860155)" stroke-width="1" stroke-linecap="butt" stroke-miterlimit="10" stroke-linejoin="miter" fill="none" stroke="#24221d" d="M0 1.75-1.75-1.75H1.75Z"/>
-</g>
-<g clip-path="url(#clip_61)">
-<path transform="matrix(1,0,0,-1,308.17463,48.612688)" d="M0 1.75-1.75-1.75H1.75Z" fill="#24221d"/>
-<path transform="matrix(1,0,0,-1,308.17463,48.612688)" stroke-width="1" stroke-linecap="butt" stroke-miterlimit="10" stroke-linejoin="miter" fill="none" stroke="#24221d" d="M0 1.75-1.75-1.75H1.75Z"/>
-</g>
-<g clip-path="url(#clip_62)">
-<path transform="matrix(1,0,0,-1,339.35285,46.779809)" d="M0 1.75-1.75-1.75H1.75Z" fill="#24221d"/>
-<path transform="matrix(1,0,0,-1,339.35285,46.779809)" stroke-width="1" stroke-linecap="butt" stroke-miterlimit="10" stroke-linejoin="miter" fill="none" stroke="#24221d" d="M0 1.75-1.75-1.75H1.75Z"/>
-</g>
-<g clip-path="url(#clip_63)">
-<path transform="matrix(1,0,0,-1,361.47416,44.553647)" d="M0 1.75-1.75-1.75H1.75Z" fill="#24221d"/>
-<path transform="matrix(1,0,0,-1,361.47416,44.553647)" stroke-width="1" stroke-linecap="butt" stroke-miterlimit="10" stroke-linejoin="miter" fill="none" stroke="#24221d" d="M0 1.75-1.75-1.75H1.75Z"/>
-</g>
-<g clip-path="url(#clip_64)">
-<path transform="matrix(1,0,0,-1,378.63276,43.56247)" d="M0 1.75-1.75-1.75H1.75Z" fill="#24221d"/>
-<path transform="matrix(1,0,0,-1,378.63276,43.56247)" stroke-width="1" stroke-linecap="butt" stroke-miterlimit="10" stroke-linejoin="miter" fill="none" stroke="#24221d" d="M0 1.75-1.75-1.75H1.75Z"/>
-</g>
-<g clip-path="url(#clip_65)">
-<path transform="matrix(1,0,0,-1,392.65238,42.33851)" d="M0 1.75-1.75-1.75H1.75Z" fill="#24221d"/>
-<path transform="matrix(1,0,0,-1,392.65238,42.33851)" stroke-width="1" stroke-linecap="butt" stroke-miterlimit="10" stroke-linejoin="miter" fill="none" stroke="#24221d" d="M0 1.75-1.75-1.75H1.75Z"/>
-</g>
-</g>
 <g clip-path="url(#clip_66)">
 <path transform="matrix(1,0,0,-1,0,153.94738)" stroke-width=".8" stroke-linecap="butt" stroke-dasharray=".8,1.32" stroke-linejoin="round" fill="none" stroke="#716b5e" d="M247.98625 66.228H399.54127"/>
 </g>
@@ -599,8 +572,4 @@
 <path transform="matrix(1,0,0,-1,0,153.94738)" d="M230.4347 15.028125H233.9347V18.528126H230.4347Z" fill="#716b5e"/>
 <path transform="matrix(1,0,0,-1,0,153.94738)" stroke-width="1" stroke-linecap="butt" stroke-miterlimit="10" stroke-linejoin="miter" fill="none" stroke="#716b5e" d="M230.4347 15.028125H233.9347V18.528126H230.4347Z"/>
 <text fill="#24221d" xml:space="preserve" transform="matrix(1 0 -0 1 247.6847 140.66925)" font-size="10" font-family="DejaVu Sans, Verdana, sans-serif"><tspan y="0" x="0 6.32 12.64 20.390002 27.870003 34.020006">EEGNet</tspan></text>
-<path transform="matrix(1,0,0,-1,0,153.94738)" stroke-width="1.4" stroke-linecap="butt" stroke-dasharray="5.18,2.24" stroke-linejoin="round" fill="none" stroke="#24221d" d="M293.6222 16.778126H301.1222 308.6222"/>
-<path transform="matrix(1,0,0,-1,0,153.94738)" d="M301.1222 18.528126 299.3722 15.028125H302.8722Z" fill="#24221d"/>
-<path transform="matrix(1,0,0,-1,0,153.94738)" stroke-width="1" stroke-linecap="butt" stroke-miterlimit="10" stroke-linejoin="miter" fill="none" stroke="#24221d" d="M301.1222 18.528126 299.3722 15.028125H302.8722Z"/>
-<text fill="#24221d" xml:space="preserve" transform="matrix(1 0 -0 1 316.6222 140.66925)" font-size="10" font-family="DejaVu Sans, Verdana, sans-serif"><tspan y="0" x="0 6.950001 9.730001 15.880001 25.620003 31.750004 38.090005 44.430006 47.610006 51.510007 60.140008 63.090009">Riemann (MI)</tspan></text>
 </svg>
