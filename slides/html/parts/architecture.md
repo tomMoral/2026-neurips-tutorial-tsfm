@@ -110,7 +110,7 @@
 
 @svg[steps=value|patch|row]{img/tokens.svg}
 
-@uncover<5->{@small{**Patch → vector**: $P$ values plus $P$ bits flagging which are observed, through a residual MLP, to one token of size $d$.}}
+@uncover<5->{@small{**Patch → vector**: $P$ values and $P$ observed bits, through a residual MLP, to one token of size $d$.}}
 
 @uncover<6->{
 > Patches won: few tokens for a long context, each one a piece of shape.

@@ -49,7 +49,9 @@ From one bike counter to the design of the 2026 models.
 
 @svg[steps=patches|tokens|model+forecast]{img/mae.svg}
 
-@uncover<4->{@small{8192 steps become 256 tokens: long contexts are affordable.}}
+@uncover<4->{
+> Long contexts are affordable: 8192 steps become 256 tokens.
+}
 
 <p class="sources">TimesFM @cite{timesfm}</p>
 
@@ -108,13 +110,7 @@ From one bike counter to the design of the 2026 models.
 
 # Summed over levels, the pinball loss approximates the CRPS
 
-@cols[0.9fr 1.3fr]{
-  @img[width=100%]{img/crps.svg}
-
-  @tiny{@muted{9 quantiles of 8 a.m., the 8 previous weeks, Sébastopol, 3 June 2025.}}
-
-  @uncover<6->{@tiny{**Chronos-3**: 103 levels, from 0.001 to 0.999, and a head for the quantiles of a window's sum, max and min.}}
-}{
+@cols[1.3fr 0.9fr]{
   @small
   - **CRPS** (Continuous Ranked Probability Score): the squared gap between the forecast CDF $F$ and the step at the truth $y$.
 
@@ -122,6 +118,12 @@ From one bike counter to the design of the 2026 models.
   @uncover<2->{$$\phantom{\mathrm{CRPS}(F, y)} = 2\int_0^1 \rho_q\big(y, F^{-1}(q)\big)\, dq$$}
   +<2> Over all levels, it is the pinball loss, which 9 levels discretize.
   +<3> Calibration and sharpness in one number. A point forecast gets the absolute error.
+}{
+  @img[width=100%]{img/crps.svg}
+
+  @tiny{@muted{9 quantiles of 8 a.m., the 8 previous weeks, Sébastopol, 3 June 2025.}}
+
+  @uncover<6->{@tiny{**Chronos-3**: 103 levels, from 0.001 to 0.999, and a head for the quantiles of a window's sum, max and min.}}
 }
 
 @uncover<5->{
@@ -136,11 +138,10 @@ From one bike counter to the design of the 2026 models.
 
 @svg[steps=rolling|leak]{img/rolling_origins.svg}
 
-@small
 @cols{
-  @uncover<2->{**Rolling origins**: forecast from many dates, each with only the past before it.}
+  @uncover<2->{@small{**Rolling origins**: forecast from many dates, each with only the past before it.}}
 }{
-  @uncover<3->{**Labels are inputs**: a random split, or a scaler fit on the whole series, leaks the truth.}
+  @uncover<3->{@small{**Labels are inputs**: a random split, or a scaler fit on the whole series, leaks the truth.}}
 }
 
 @uncover<4->{
@@ -154,7 +155,7 @@ From one bike counter to the design of the 2026 models.
 @cols[1.2fr 1fr]{
   - Only @alert{6%} of 401 datasets never trained any of 22 models.
   - Chronos-3 removes every fev-bench and TIME series from training, matched by value.
-  - Answers: self-reported overlap (fev-bench), new datasets (TIME), live forecasts before the data exists (EnergyBench, CREF).
+  - Answers: self-reported overlap @muted{(fev-bench)}, new datasets @muted{(TIME)}, live forecasts before the data exists @muted{(EnergyBench, CREF)}, diverse benchmarks @muted{(TSRadar)}.
 }{
   @card{TSRadar (?)}{We are building an extendable benchmark: one command to compare the models on your own data, with Elo rankings.<br><br>More at the end :)}
 }

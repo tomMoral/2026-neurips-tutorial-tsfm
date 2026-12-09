@@ -100,7 +100,7 @@ $$y_t = \underbrace{\colorbox{#d2e2da}{$\displaystyle\sum_{k=1}^{p} A_k y_{t-k}$
 
 # In-context pretraining
 
-<div style="width: 85%; margin: 0 auto">
+<div style="width: 70%; margin: 0 auto">
 
 @svg{img/classif/icl-pretraining.svg}
 
