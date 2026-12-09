@@ -1,5 +1,3 @@
-% !TeX root = ../classification_tutorial.tex
-
 \begingroup
 \graphicspath{{./fig/classification/}{./slides/fig/classification/}{./img/}{./slides/img/}{./fig/}{./slides/fig/}}
 \renewcommand{\takeaway}[1]{\par\vskip3mm{\centering\bfseries{\color{tmaccent}$\blacktriangleright$}\hspace{.6em}#1\par}}
@@ -527,24 +525,25 @@
         \fill[##4] (##3,##1) circle (2pt);
         \node[anchor=west,font=\small,text=##4] at ({##3+1},##1) {##3\%};
       }
-      \clsmantisrow{6}{Raw samples}{49.58}{gray}
+      \clsmantisrow{6}{Raw samples}{50.83}{gray}
       \ifnum#1>1
-        \clsmantisrow{5}{Signal branch only}{63.75}{clsplotblue}
-        \clsmantisrow{4}{Difference branch only}{62.92}{clsplotblue}
-        \clsmantisrow{3}{Statistics encodings only}{88.75}{clsplotblue}
+        \clsmantisrow{5}{Signal branch only}{67.50}{clsplotblue}
+        \clsmantisrow{4}{Difference branch only}{60.42}{clsplotblue}
+        \clsmantisrow{3}{Statistics encodings only}{85.00}{clsplotblue}
       \fi
       \ifnum#1>2
-        \clsmantisrow{2}{Joined branches (before projection)}{89.58}{clsplotblue}
+        \clsmantisrow{2}{Joined branches (before projection)}{85.00}{clsplotblue}
       \fi
       \ifnum#1>3
-        \clsmantisrow{1}{Projected tokens (no attention)}{93.75}{clsplotblue}
+        \clsmantisrow{1}{Projected tokens (no attention)}{92.08}{clsplotblue}
       \fi
       \ifnum#1>4
-        \clsmantisrow{0}{Best observed transformer block (4)}{95.83}{clsplotblue}
+        \clsmantisrow{0}{Best observed blocks (3 / 4)}{93.33}{clsplotblue}
       \fi
       \node[below=5mm,font=\small] at (50,-.5) {Held-out accuracy (\%)};
     \end{tikzpicture}
   \end{center}
+  \centerline{\small\color{tmmuted}360 probe-training / 240 test windows; nine channels.}
 }
 
 \begin{frame}[t]{From raw samples to the strongest observed Mantis features}
@@ -565,7 +564,7 @@
 
 \begin{frame}[t]{From raw samples to the strongest observed Mantis features}
   \clsmantisstages{5}
-  %{\small 360 training / 240 subject-held-out windows; nine channels. Same scaled LR; differing feature widths.}
+  %{\small Same scaled LR; differing feature widths.}
   \takeaway{All parts of the model contribute to the final performance.}
 \end{frame}
 
@@ -788,9 +787,186 @@
   \end{center}
   %\centerline{\small\color{tmmuted}Full HAR test: 2,947 windows, 9 channels; TimeEE 128 samples (Mantis: 512).}
   \centerline{\small\color{tmmuted}\shortstack{%
-    Probes: 60 supports + 7,292 training queries; ICL: 60 supports only.\\
-    Probes concatenate channel features; ICL averages channel probabilities.}}
-  \takeaway{Linear probing before ICL module achives highest performance.}
+    TimeEE probes: 60 supports + 360 probe labels; raw probe: 360 only.\\
+    Probes concatenate channels; ICL: 60 supports, averaged probabilities.}}
+  \takeaway{The compressed-CLS probe gives the highest accuracy here.}
+\end{frame}
+
+\lstdefinestyle{cls code}{
+  basicstyle=\footnotesize\ttfamily\addfontfeatures{Ligatures=TeXReset},
+  keywordstyle=\bfseries\color{tmprimary},
+  stringstyle=\color{tmink}, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, upquote=true, literate={-}{{\char45}}1,
+  aboveskip=0pt, belowskip=0pt, breaklines=true, breakindent=20pt
+}
+\tcbset{
+  cls code/.style={tm card=tmprimary, listing only,
+    listing options={style=cls code, language=Python}},
+  cls output/.style={cls code, colback=tmcode, listing options={style=cls code}}
+}
+
+\begin{frame}[plain,c]
+  \centering{\Huge\bfseries\color{tmprimary} Quick code walkthrough}
+\end{frame}
+
+\begin{frame}[fragile,plain,c]
+\begin{tcblisting}{cls code}
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+DATA_DIR = Path("data/UCI HAR Dataset")
+SIGNALS = [
+    "body_acc_x", "body_acc_y", "body_acc_z",
+    "body_gyro_x", "body_gyro_y", "body_gyro_z",
+    "total_acc_x", "total_acc_y", "total_acc_z",
+]
+LABELS = ["WALKING", "UPSTAIRS", "DOWNSTAIRS", "SITTING", "STANDING", "LAYING"]
+
+if not DATA_DIR.is_dir():
+    raise FileNotFoundError(
+        "UCI-HAR is missing. Download the dataset linked above and "
+        "extract UCI HAR Dataset into data/."
+    )
+\end{tcblisting}
+\end{frame}
+
+\begin{frame}[fragile,plain,c]
+\begin{tcblisting}{cls code}
+def load_split(split):
+    signals = DATA_DIR / split / "Inertial Signals"
+    X = np.stack([np.loadtxt(signals / f"{s}_{split}.txt") for s in SIGNALS], axis=1)
+    y = np.loadtxt(DATA_DIR / split / f"y_{split}.txt").astype(int) - 1
+    return X.astype(np.float32), y
+
+X_train, y_train = load_split("train")
+X_test, y_test = load_split("test")
+print(f"Training: {X_train.shape}; test: {X_test.shape}  (windows, channels, time)")
+\end{tcblisting}
+\begin{tcblisting}{cls output}
+Training: (7352, 9, 128); test: (2947, 9, 128)  (windows, channels, time)
+\end{tcblisting}
+\end{frame}
+
+\begin{frame}[fragile,plain,c]
+\begin{tcblisting}{cls code}
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+from tools import classification_utils as cu
+
+support_idx, probe_idx, test_idx = cu.har_comparison_indices(y_train, y_test)
+\end{tcblisting}
+\begin{tcblisting}{cls code}
+import torch
+import torch.nn.functional as F
+from mantis.architecture import MantisV2
+
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+SEQ_LEN = 128
+network = MantisV2(device=DEVICE, output_token="combined").from_pretrained(
+    "paris-noah/MantisV2"
+).eval()
+\end{tcblisting}
+\end{frame}
+
+\begin{frame}[fragile,plain,c]
+\begin{tcblisting}{cls code}
+@torch.no_grad()
+def mantis_embed(X, batch_size=256):
+    n, C, _ = X.shape
+    x = torch.from_numpy(X).reshape(n * C, 1, -1)
+    x = F.interpolate(x, size=SEQ_LEN, mode="linear", align_corners=False)
+    feats = []
+    for i in range(0, len(x), batch_size):
+        cls_token, patch_mean = network(x[i:i + batch_size].to(DEVICE)).chunk(2, dim=1)
+        pooled = (cls_token + network.num_patches * patch_mean) / (network.num_patches + 1)
+        feats.append(pooled.cpu())
+    return torch.cat(feats).reshape(n, -1).numpy()
+
+Z_train = mantis_embed(X_train[probe_idx])
+Z_test = mantis_embed(X_test[test_idx])
+print(Z_train.shape)
+\end{tcblisting}
+\begin{tcblisting}{cls output}
+(360, 2304)
+\end{tcblisting}
+\end{frame}
+
+\begin{frame}[fragile,plain,c]
+\begin{tcblisting}{cls code}
+mantis_probe = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, C=1.0))
+mantis_probe.fit(Z_train, y_train[probe_idx])
+mantis_prediction = mantis_probe.predict(Z_test)
+print(f"Mantis + linear probe test accuracy: {accuracy_score(y_test[test_idx], mantis_prediction):.2%}")
+\end{tcblisting}
+\begin{tcblisting}{cls output}
+Mantis + linear probe test accuracy: 90.00%
+\end{tcblisting}
+\end{frame}
+
+\begin{frame}[fragile,plain,c]
+\begin{tcblisting}{cls code}
+from timee import TimeeClassifier
+from tools import classification_utils as cu
+
+timee = TimeeClassifier.from_pretrained(device=DEVICE, use_ensemble=False)
+timee_prediction, _ = cu.timee_predict_batched(
+    timee, X_train[support_idx], y_train[support_idx], X_test[test_idx], batch_size=32
+)
+print(f"TimeEE test accuracy: {accuracy_score(y_test[test_idx], timee_prediction):.2%}")
+\end{tcblisting}
+\begin{tcblisting}{cls output}
+TimeEE test accuracy: 80.42%
+\end{tcblisting}
+\end{frame}
+
+\begin{frame}[fragile,plain,c]
+\begin{tcblisting}{cls code}
+# Four unlabeled, single-channel training windows, resized to length 512.
+torch.manual_seed(0)
+channel = SIGNALS.index("total_acc_x")
+batch = torch.from_numpy(X_train[:4, channel:channel + 1]).to(DEVICE)
+batch = F.interpolate(batch, size=512, mode="linear", align_corners=False)
+
+def random_view(x):
+    crop_fraction = torch.empty(1).uniform_(0, 0.2).item()
+    crop_length = int(x.shape[-1] * (1 - crop_fraction))
+    start = torch.randint(0, x.shape[-1] - crop_length + 1, (1,)).item()
+    return F.interpolate(x[..., start:start + crop_length], size=512,
+                         mode="linear", align_corners=False)
+
+view1, view2 = random_view(batch), random_view(batch)
+\end{tcblisting}
+\end{frame}
+
+\begin{frame}[fragile,plain,c]
+\begin{tcblisting}{cls code}
+# A fresh model with the pretraining projection head; not the classifier above.
+pretrain_model = MantisV2(device=DEVICE, pre_training=True).train()
+optimizer = torch.optim.AdamW(pretrain_model.parameters(), lr=2e-3, weight_decay=0.05)
+
+z1, z2 = pretrain_model(view1), pretrain_model(view2)
+logits = F.normalize(z1, dim=1) @ F.normalize(z2, dim=1).T / 0.1
+loss = F.cross_entropy(logits, torch.arange(len(batch), device=DEVICE))
+optimizer.zero_grad()
+loss.backward()
+optimizer.step()
+
+print(f"Views: {tuple(view1.shape)} each")
+print(f"Projected embeddings: {tuple(z1.shape)} each")
+print(f"Contrastive loss: {loss.item():.4f}")
+print("One optimizer update completed.")
+\end{tcblisting}
+\begin{tcblisting}{cls output}
+Views: (4, 1, 512) each
+Projected embeddings: (4, 256) each
+Contrastive loss: 1.3825
+One optimizer update completed.
+\end{tcblisting}
 \end{frame}
 
 \setcounter{section}{3}
