@@ -47,8 +47,8 @@ From frozen embeddings to in-context learning.
 
   | Domain | Task | Models |
   |---|---|---|
-  | Language | continue text | [GPT-5](https://openai.com/gpt-5/)<br>[Claude Opus 4.5](https://www.anthropic.com/news/claude-opus-4-5) |
-  | Vision | complete image | [FLUX.1 Fill](https://docs.bfl.ml/flux_1_fill)<br>[SDXL Inpainting](https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1) |
+  | Language | continue text | [Claude Fable 5.2](https://arena.ai/leaderboard/chat/text/creative-writing)<br>[Gemini 4 Argon](https://arena.ai/leaderboard/chat/text/creative-writing) |
+  | Vision | complete image | [GPT-Image-2.5 Sunburst](https://arena.ai/leaderboard/image-edit)<br>[Qwen-Image-2.1](https://arena.ai/leaderboard/image-edit) |
 }{
   @uncover<2->{
   @card{Discriminative}{Classify into a known category}
@@ -61,7 +61,7 @@ From frozen embeddings to in-context learning.
 }
 }
 
-@uncover<2->{
+@uncover<3->{
 > (Often) different pre-training objectives, but similar backbones.
 }
 

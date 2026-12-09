@@ -190,9 +190,13 @@
 
 ---
 
+<!-- .slide: class="fig-mid" -->
+
 # From raw samples to the strongest observed Mantis features
 
 @svg[steps=mantis-s2|mantis-s3|mantis-s4|mantis-s5]{img/classif/mantis-stages.svg}
+
+@tiny{@muted{360 probe-training / 240 test windows; nine channels.}}
 
 @uncover<5->{
 > All parts of the model contribute to the final performance.

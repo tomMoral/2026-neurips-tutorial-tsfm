@@ -87,19 +87,3 @@ for model in [tu.Chronos3(), tu.Timestral(), tu.T0(), tu.TimesFM3()]:
 > Decisions need scenarios, and what-ifs we can trust.
 
 <p class="sources">t0 @cite{t0} · Chronos-3 @cite{chronos3} · Chronos @cite{chronos} · Sundial @cite{sundial} · Toto @cite{toto}</p>
-
----
-
-# Next: the same models read whole series to label them
-
-@cols{
-  @card{1. Forecasting}{Done: the bikes, eight models, one call.}
-}{
-  @card[accent]{2. Classification}{Mantis: embeddings of whole series, and what its attention looks at.}
-}{
-  @card[muted]{3. EEG}{Foundation models for brain signals: sleep, brain-computer interfaces, epilepsy.}
-}
-
-> From predicting the future to describing the past.
-
-<p class="sources">Mantis @cite{mantis}</p>

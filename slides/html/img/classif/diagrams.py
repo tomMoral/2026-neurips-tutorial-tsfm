@@ -55,9 +55,9 @@ for hot in ["signal", "stats"]:
     svg(f"tokenizer-{hot}.svg", 760, 250, body)
 
 # Mantis: held-out accuracy of each stage, one group of rows per step
-rows = [("Raw samples", 49.58, "s1"), ("Signal branch only", 63.75, "s2"), ("Difference branch only", 62.92, "s2"),
-        ("Statistics encodings only", 88.75, "s2"), ("Joined branches (before projection)", 89.58, "s3"),
-        ("Projected tokens (no attention)", 93.75, "s4"), ("Best observed transformer block (4)", 95.83, "s5")]
+rows = [("Raw samples", 50.83, "s1"), ("Signal branch only", 67.50, "s2"), ("Difference branch only", 60.42, "s2"),
+        ("Statistics encodings only", 85.00, "s2"), ("Joined branches (before projection)", 85.00, "s3"),
+        ("Projected tokens (no attention)", 92.08, "s4"), ("Best observed blocks (3 / 4)", 93.33, "s5")]
 x0, sx, y0, dy = 330, 4.2, 30, 40
 body = ""
 for t in [0, 25, 50, 75, 100]:
