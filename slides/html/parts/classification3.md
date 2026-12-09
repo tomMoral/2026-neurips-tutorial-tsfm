@@ -128,7 +128,9 @@ $$\mathcal L(\theta)=-\sum_{q\in Q}\log\hat p_\theta(c_q\mid S,x_q)$$
 
 # Are HAR centroids close to their class-embeddings?
 
-@img[width=100%, center]{img/classif/har-timee-class-embeddings.svg}
+@img[width=88%, center]{img/classif/har-timee-class-embeddings.svg}
+
+<p style="text-align: center; font-size: .8em; color: var(--tm-muted)">● HAR class centroids &emsp; △ learned class embeddings</p>
 
 > Class embeddings are not class prototypes!
 
@@ -158,4 +160,4 @@ $$\mathcal L(\theta)=-\sum_{q\in Q}\log\hat p_\theta(c_q\mid S,x_q)$$
 
 @tiny{@muted{Probes: 60 supports + 7,292 training queries. ICL: 60 supports only. Probes concatenate channel features. ICL averages channel probabilities.}}
 
-> Linear probes measure readability, not the contribution of individual modules.
+> Linear probing before the ICL module achieves the highest performance.
