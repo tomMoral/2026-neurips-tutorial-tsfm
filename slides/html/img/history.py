@@ -8,6 +8,8 @@ import re
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+
+from deckfont import with_deck_font
 import pandas as pd
 
 PRIMARY, ACCENT, MUTED, RULE, PAPER, INK, BLUE = "#1f6f50", "#a8680f", "#716b5e", "#c4b89a", "#f5f0e4", "#24221d", "#4f7f99"
@@ -76,7 +78,7 @@ def main():
     ax.tick_params(colors=MUTED, length=0)
     fig.subplots_adjust(left=.1, right=.99, top=.98, bottom=.2)
     fig.savefig(OUT, facecolor=PAPER)
-    OUT.write_text(re.sub(r"font-family: [^;\"]*", "font-family: sans-serif", OUT.read_text()))
+    OUT.write_text(with_deck_font(OUT.read_text()))
 
 
 if __name__ == "__main__":

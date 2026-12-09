@@ -46,12 +46,10 @@ tokens = "".join(
     for i in range(n_patch))
 el.append(f'<g id="tokens">{tokens}<text x="{X(n) + 10}" y="{tok_y + 22}" fill="{MUTED}">one token per patch</text></g>')
 el.append(f'<g id="model"><rect x="{left}" y="{tok_y + 50}" width="{width}" height="44" rx="6" fill="none" stroke="{INK}" stroke-width="1.5"/>'
-          f'<text x="{left + width / 2}" y="{tok_y + 78}" text-anchor="middle" fill="{INK}">transformer: the masked tokens read the context</text></g>')
+          f'<text x="{left + width / 2}" y="{tok_y + 78}" text-anchor="middle" fill="{INK}">Forecaster: predict the masked tokens from the context</text></g>')
 fx = X(len(week) + np.arange(len(future)))
-el.append(f'<g id="forecast"><path d="{path(fx, Y(1.25 * future))} L{path(fx[::-1], Y(.75 * future[::-1]))[1:]} Z" fill="{ACCENT}" fill-opacity=".3"/>'
-          f'<path d="{path(fx, Y(future))}" fill="none" stroke="{ACCENT}" stroke-width="2" stroke-dasharray="5 3"/>'
-          f'<text x="{X(n) + 10}" y="{top + 20}" fill="{ACCENT}" font-weight="600">quantiles,</text>'
-          f'<text x="{X(n) + 10}" y="{top + 38}" fill="{ACCENT}" font-weight="600">pinball loss</text></g>')
+el.append(f'<g id="forecast"><path d="{path(fx, Y(future))}" fill="none" stroke="{ACCENT}" stroke-width="2" stroke-dasharray="5 3"/>'
+          f'<text x="{X(n) + 10}" y="{top + 30}" fill="{ACCENT}" font-weight="600">forecast</text></g>')
 el.append("</svg>")
 (HERE / "mae.svg").write_text("\n".join(el))
 
@@ -125,7 +123,7 @@ masks = [("next", "next patch", "then roll out", {6}),
          ("random", "random patches", "MAE, Moment", {1, 4, 6, 8}),
          ("cpm", "contiguous block", "TiRex CPM, in training", {3, 4, 5}),
          ("infer", "block at the end", "the forecast", {7, 8, 9})]
-out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 250" font-size="15">']
+out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="70 18 740 222" font-size="15">']
 nums = []
 for i, (gid, name, note, hidden) in enumerate(masks):
     y = my + 56 * i

@@ -8,8 +8,8 @@
   @svg[steps=rec|causal_cost]{img/causal.svg}
 }{
   @small
-  - **Decoder**: causal attention, as in language models. TimesFM 2.5, Moirai 2.0, Sundial.
-  +<2> **Recurrent**: a state tracks the level and the phase. xLSTM (TiRex, TiRex-2), linear RNN (TempoPFN), state space (Mamba4Cast).
+  - **Decoder**: causal attention, as in language models.<br>@muted{TimesFM 2.5, Moirai 2.0, Sundial.}
+  +<2> **Recurrent**: a state tracks the level and the phase.<br>xLSTM @muted{(TiRex, TiRex-2)}, linear RNN @muted{(TempoPFN)}, state space @muted{(Mamba4Cast)}.
   +<3> **Cost**: quadratic in the context for attention, linear for a state, which compresses the past: its mixer decides what is kept.
 }
 
@@ -60,26 +60,15 @@
 
 ---
 
+<!-- .slide: class="vcenter" -->
+
 # Which mask to train with: the next patch, random patches, or a contiguous block
 
-@svg[steps=random|cpm|num|infer]{img/masks.svg}
-
-@uncover<6->{
-> Only the contiguous block trains what the forecast asks.
-}
-
-<p class="sources">TiRex @cite{tirex} · Moment @cite{moment}</p>
-
----
-
-# Contiguous patch masking keeps short and long horizons good at once
-
-@cols[1fr 1fr]{
-  - @alert{TiRex}: hide a contiguous span, predict it from the rest.
-  - At inference, the span is the horizon.
-  - Reused by TiRex-2, Toto 2.0, t0, TimesFM 3.
+@cols[3fr 1fr]{
+  @svg[steps=random|cpm|num|infer]{img/masks.svg}
 }{
-  @uncover<2->{
+  @uncover<6->{
+<div class="small-table">
 
 | Training | CRPS |
 |---|---|
@@ -88,14 +77,16 @@
 | @alert{CPM} | @alert{0.411} |
 
 @muted{GIFT-Eval, TiRex Table 1}
+
+</div>
   }
 }
 
-@uncover<3->{
-> The only masking objective with a published ablation for forecasting.
+@uncover<5->{
+> Only the contiguous block trains what the forecast asks.
 }
 
-<p class="sources">TimesFM 3 @cite{timesfm3} · TiRex-2 @cite{tirex2} · TiRex @cite{tirex} · t0 @cite{t0} · Toto 2.0 @cite{toto2} · GIFT-Eval @cite{gifteval}</p>
+<p class="sources">TiRex @cite{tirex} · Moment @cite{moment}</p>
 
 ---
 
@@ -104,7 +95,7 @@
 @cols{
   @card[muted]{Real, augmented}{Chronos corpus, GIFT-Eval pretraining, mixed and resampled (TSMixup).}
 }{
-  @card{Real plus synthetic}{Gaussian processes (KernelSynth), AR, ETS, causal priors for covariates. TiRex-2, t0, Chronos-2.}
+  @card{Real plus synthetic}{Gaussian processes (KernelSynth), AR, ETS, causal priors for covariates. @muted{TiRex-2, t0, Chronos-2.}}
 }{
   @card[accent]{Synthetic only}{Chronos-2-Synth, TempoPFN, Timestral stage 1 come close. TabICL never saw a time series.}
 }
@@ -119,7 +110,9 @@
 
 @svg[steps=value|patch|row]{img/tokens.svg}
 
-@uncover<5->{
+@uncover<5->{@small{**Patch → vector**: $P$ values plus $P$ bits flagging which are observed, through a residual MLP, to one token of size $d$.}}
+
+@uncover<6->{
 > Patches won: few tokens for a long context, each one a piece of shape.
 }
 
@@ -148,18 +141,18 @@
 
 # How long should a patch be? It depends on the backbone
 
-@cols[1fr 1.35fr]{
+@cols[1fr 1.3fr]{
   @small
-  - Encoder and decoder, 260M, same data mix and 100k steps: only the patch size changes.
-  - MASE on 10,000 held-out KernelSynth series, by horizon.
-  +<2> **Encoder, one pass**: patch 8 wins at every horizon.
-  +<3> **Decoder, patch by patch**: the best patch grows with the horizon. At patch 16, MASE goes from 0.62 to 3.36 as the horizon grows from 16 to 512.
+  - **Ablation**: encoder vs decoder, 260M, same data and steps. Only the patch changes. MASE on held-out KernelSynth.
+  +<2> **Encoder**: the smaller the patch, the better.
+  +<2> **Decoder**: a U, best at 64 for a horizon of 128. The optimum grows with the horizon.
+  +<3> **Compute**: halving the patch quadruples the attention cost.
 }{
-  @img[width=100%]{img/patch_size/mechanism_heatmap_enc_dec.png}
+  @svg[steps=acc|cost]{img/patch_tradeoff.svg}
 }
 
 @uncover<4->{
-> Patch size trades compute and accuracy, with model size, training and data.
+> Patch size trades compute for accuracy, differently for each backbone.
 }
 
 <p class="sources">Patch size @cite{yehya}: also 97 GIFT-Eval tasks, where the decoder is best at 64 · Chronos-2 @cite{chronos2}</p>

@@ -1,8 +1,10 @@
+<!-- .slide: class="recipe" -->
+
 # The recipe in one picture
 
 <tm-flow>
   <tm-node id="norm" heading="Normalize" tone="muted">per series</tm-node>
-  <tm-node id="patch" heading="Patch" tone="muted">16-32 steps</tm-node>
+  <tm-node id="patch" heading="Patch" tone="muted">16-32 steps, projected</tm-node>
   <tm-node id="attn" heading="Attend">time, variates</tm-node>
   <tm-node id="hor" heading="Predict" tone="accent">quantiles</tm-node>
   <tm-edge from="norm" to="patch" step="1"></tm-edge>
@@ -21,6 +23,69 @@
 }
 
 <p class="sources">TiRex-2 @cite{tirex2} · TiRex @cite{tirex} · Moirai 2.0 @cite{moirai2} · Patch size @cite{yehya}</p>
+
+---
+
+# Every model is one call away, in the notebook
+
+<div class="code-small">
+
+```python
+import pandas as pd
+import tsfm_utils as tu
+
+H = 24 * 7                                     # horizon: a week
+series = pd.read_parquet("my_series.parquet")  # hourly: a target, covariates known in advance
+context = series.loc[:"2026-11-30", "target"].to_numpy()[None]       # (1, T)
+covariates = series.loc[:"2026-12-07", ["cov"]].to_numpy().T[None]   # (1, 1, T + H)
+
+for model in [tu.Chronos3(), tu.Timestral(), tu.T0(), tu.TimesFM3()]:
+    q = model.predict(context, horizon=H, future_covariates=covariates)
+```
+
+</div>
+
+@small{Eight models behind one interface, on Colab with a GPU: change the series, keep the rest.}
+
+> Trying a foundation model on your data takes one line.
+
+---
+
+# Open challenges: scores are averages, decisions are not
+
+@img[width=84%, center]{img/challenge_holidays.svg}
+
+@small{
+- Benchmarks average over all windows. A decision hangs on the weeks that matter: holidays, events.
+}
+
+> Evaluate where decisions are made, not only on average.
+
+---
+
+# Open challenges: long contexts
+
+@small{
+- A yearly pattern needs a year of hourly history: more than 8,760 steps.
+- Models are trained on shorter windows, and beyond them the extra history does not help: it is cut, or the forecast gets worse than from a shorter context on the same series.
+}
+
+> Training must catch up with the context the data needs.
+
+---
+
+# Open challenges: scenarios and what-ifs
+
+@img[width=78%, center]{img/challenge_scenarios.svg}
+
+@small{
+- A band per hour is not a scenario: a week's total or the peak hour need joint paths. Encoders and direct quantile heads only give the band. Sampled rollouts give paths (Chronos, Sundial, Toto).
+- What if it rains, or a street closes? Changing a known-future covariate should move the forecast for the right reason, and nothing checks it.
+}
+
+> Decisions need scenarios, and what-ifs we can trust.
+
+<p class="sources">t0 @cite{t0} · Chronos-3 @cite{chronos3} · Chronos @cite{chronos} · Sundial @cite{sundial} · Toto @cite{toto}</p>
 
 ---
 

@@ -127,11 +127,11 @@
         \head{Domain} & \head{Task} & \head{Models} \\
         \midrule
         Language & continue text &
-          \shortstack{\href{https://openai.com/gpt-5/}{GPT-5}\\
-            \href{https://www.anthropic.com/news/claude-opus-4-5}{Claude Opus 4.5}} \\
+          \shortstack{\href{https://arena.ai/leaderboard/chat/text/creative-writing}{Claude Fable 5.2}\\
+            \href{https://arena.ai/leaderboard/chat/text/creative-writing}{Gemini 4 Argon}} \\
         Vision & \shortstack{complete\\image} &
-          \shortstack{\href{https://docs.bfl.ml/flux_1_fill}{FLUX.1 Fill}\\
-            \href{https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1}{SDXL Inpainting}} \\
+          \shortstack{\href{https://arena.ai/leaderboard/image-edit}{GPT-Image-2.5 Sunburst}\\
+            \href{https://arena.ai/leaderboard/image-edit}{Qwen-Image-2.1}} \\
         \bottomrule
       \end{tabular}
     \end{center}
@@ -148,7 +148,7 @@
     \begin{center}
       \small
       \setlength{\tabcolsep}{3pt}
-      \renewcommand{\arraystretch}{1.2}
+      \renewcommand{\arraystretch}{1.9}
       \begin{tabular}{@{}>{\centering\arraybackslash}m{.22\linewidth}
         >{\centering\arraybackslash}m{.27\linewidth}
         >{\centering\arraybackslash}m{.43\linewidth}@{}}
@@ -156,11 +156,11 @@
         \head{Domain} & \head{Task} & \head{Models} \\
         \midrule
         Language & continue text &
-          \shortstack{\href{https://openai.com/gpt-5/}{GPT-5}\\
-            \href{https://www.anthropic.com/news/claude-opus-4-5}{Claude Opus 4.5}} \\
+          \shortstack{\href{https://arena.ai/leaderboard/chat/text/creative-writing}{Claude Fable 5.2}\\
+            \href{https://arena.ai/leaderboard/chat/text/creative-writing}{Gemini 4 Argon}} \\
         Vision & \shortstack{complete\\image} &
-          \shortstack{\href{https://docs.bfl.ml/flux_1_fill}{FLUX.1 Fill}\\
-            \href{https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1}{SDXL Inpainting}} \\
+          \shortstack{\href{https://arena.ai/leaderboard/image-edit}{GPT-Image-2.5 Sunburst}\\
+            \href{https://arena.ai/leaderboard/image-edit}{Qwen-Image-2.1}} \\
         \bottomrule
       \end{tabular}
     \end{center}
@@ -245,7 +245,7 @@
     \setlength{\itemsep}{5mm}
     \setlength{\abovedisplayskip}{5pt}
     \setlength{\belowdisplayskip}{5pt}
-    \item \textbf{Frozen representations:} linear probe $g_\phi$ with frozen encoder
+    \item \underline{\textbf{Frozen representations:} linear probe $g_\phi$ with frozen encoder}
       \[
         z=f_\theta(x), \qquad \hat y=g_\phi(z)
       \]
@@ -254,7 +254,7 @@
       \[
         \textcolor{tmmuted!30!tmpaper}{\hat y=g_\phi(f_{\theta'}(x))}
       \]
-    \item \textbf{In-context learning:} keep the predictor fixed; provide labelled
+    \item \underline{\textbf{In-context learning:} keep the predictor fixed; provide labelled}
       support examples as input.
       \[
         \hat y=F_\theta(S,x), \qquad S=\{(x_i,y_i)\}_{i=1}^{n}
@@ -265,13 +265,13 @@
 
 \begin{frame}{Human activity recognition task}
   \label{slide:har}
-  {\small \underline{Data for today}: UC Human Activity Recognition dataset
+  {\small \underline{Data for today}: UCI Human Activity Recognition dataset
   
   \textbf{Multivariate time series}: 9 total-acceleration axes measured using a smartphone.}
 
   \vspace{2mm}
   \begin{center}
-    \includegraphics[width=.8\textwidth,height=.50\textheight,keepaspectratio]{f654a640-1}
+    \includegraphics[width=.82\textwidth]{f654a640-1}
   \end{center}
   %\takeaway{Recognize the whole window, not the next sample.}
 \end{frame}
@@ -760,7 +760,7 @@
   \begin{center}
     \includegraphics[width=\textwidth,height=.515\textheight,keepaspectratio]{har-timee-class-embeddings}
   \end{center}
-  %\centerline{\small Separate t-SNE fits: filled circles = HAR centroids; hollow triangles = label vectors.}
+  \centerline{\small $\bullet$ HAR class centroids \quad $\triangle$ learned class embeddings}
   %\centerline{\small Left: pre-label patches. Right: compressed CLS before ICL labels, after patch labels.}
   %\centerline{\small Euclidean nearest vector matches centroid label: 1/6 in each space; 10 supports/class.}
   \takeaway{Class embeddings are not class prototypes!}
@@ -787,8 +787,10 @@
     \includegraphics[width=\textwidth,height=.49\textheight,keepaspectratio]{har-timee-stage-accuracy}
   \end{center}
   %\centerline{\small\color{tmmuted}Full HAR test: 2,947 windows, 9 channels; TimeEE 128 samples (Mantis: 512).}
-  \centerline{\small\color{tmmuted}Probes: 60 supports + 7,292 training queries; ICL: 60 supports only. Probes concatenate channel features; ICL averages channel probabilities.}
-  \takeaway{Linear probes measure readability, not the contribution of individual modules.}
+  \centerline{\small\color{tmmuted}\shortstack{%
+    Probes: 60 supports + 7,292 training queries; ICL: 60 supports only.\\
+    Probes concatenate channel features; ICL averages channel probabilities.}}
+  \takeaway{Linear probing before ICL module achives highest performance.}
 \end{frame}
 
 \setcounter{section}{3}

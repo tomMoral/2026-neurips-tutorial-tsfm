@@ -24,14 +24,14 @@ From one bike counter to the design of the 2026 models.
 
 # Forecasting models multiply, and so do their benchmarks
 
-@img[width=100%, center]{img/forecast_timeline.svg}
+@img[width=90%, center]{img/forecast_timeline.svg}
 
 @small{
 - Each lab iterates on its own family: TimesFM, Chronos, Moirai, Toto, TiRex.
 - Benchmarks moved from fixed archives to fresh or live data.
 }
 
-<p class="sources">ProbTS @cite{probts} · GIFT-Eval @cite{gifteval} · BOOM @cite{toto} · fev-bench @cite{fevbench} · TS-Arena @cite{tsarena} · TIME @cite{timebench} · FETS @cite{fets} · EnergyBench @cite{energybench}</p>
+<p class="sources">ProbTS @cite{probts} · GIFT-Eval @cite{gifteval} · BOOM @cite{toto} · fev-bench @cite{fevbench} · TS-Arena @cite{tsarena} · TIME @cite{timebench} · FETS @cite{fets} · EnergyBench @cite{energybench} · CREF @cite{cref}</p>
 
 ---
 
@@ -83,19 +83,21 @@ From one bike counter to the design of the 2026 models.
 
 # The head predicts quantiles, trained with the pinball loss
 
-@cols[1.15fr 1fr]{
-  @img[width=100%]{img/pinball.svg}
-}{
+@cols[1fr 1.15fr]{
   @small
-  +<2> **Head**: for each step, one $\hat y_q$ per level $q$ from 0.1 to 0.9.
-  +<3> **Loss**: the pinball loss, summed over levels, averaged over steps.
+  - **Head**: for each step, one $\hat y_q$ per level $q$ from 0.1 to 0.9.
+  +<2> **Loss**: the pinball loss, summed over levels, averaged over steps.
   $$\rho_q(y, \hat y_q) = \max\big(q\,(y - \hat y_q),\ (q - 1)(y - \hat y_q)\big)$$
-  +<4> **Why**: too low costs $q$, too high $1 - q$. The minimum is at $P(y \le \hat y_q) = q$.
-  +<5> **Order**: sorted at inference (TimesFM 3, TiRex-2), or built in, $\hat y_{q_{k+1}} = \hat y_{q_k} + \mathrm{softplus}(z_k)$ (Chronos-3, t0, Timestral).
-}
+  +<3> **Why**: too low costs $q$, too high $1 - q$. The minimum is at $P(y \le \hat y_q) = q$.
+  +<4> **Order**: sorted at inference @muted{(TimesFM 3, TiRex-2)}, or built in, $\hat y_{q_{k+1}} = \hat y_{q_k} + \mathrm{softplus}(z_k)$ @muted{(Chronos-3, t0, Timestral)}.
 
-@uncover<6->{
-> A quantile grid instead of a softmax on the next token.
+  @uncover<5->{
+> A quantile grid instead of<br>a softmax on the next token.
+  }
+}{
+  @uncover<2->{@img[height=230px, center]{img/pinball.svg}}
+
+  @uncover<4->{@img[height=165px, center]{img/softplus.svg}}
 }
 
 <p class="sources">Moirai 2.0 @cite{moirai2} · TimesFM 3 @cite{timesfm3} · TiRex-2 @cite{tirex2} · Chronos-3 @cite{chronos3} · t0 @cite{t0} · Timestral @cite{timestral}</p>
@@ -151,15 +153,15 @@ From one bike counter to the design of the 2026 models.
 
 @cols[1.2fr 1fr]{
   - Only @alert{6%} of 401 datasets never trained any of 22 models.
-  - Answers: self-reported overlap (fev-bench), a clean split (GIFT-Eval), fresh data (TIME).
   - Chronos-3 removes every fev-bench and TIME series from training, matched by value.
+  - Answers: self-reported overlap (fev-bench), new datasets (TIME), live forecasts before the data exists (EnergyBench, CREF).
 }{
-  @card{TSRadar (?)}{Our benchmark, benchmark_tsfm today: one command to compare the models on your own data, with Elo rankings and a check that no pipeline reads the future.}
+  @card{TSRadar (?)}{We are building an extendable benchmark: one command to compare the models on your own data, with Elo rankings.<br><br>More at the end :)}
 }
 
 > Test on your own data, as we do with the bikes.
 
-<p class="sources">Chronos-3 @cite{chronos3} · GIFT-Eval @cite{gifteval} · fev-bench @cite{fevbench} · TIME @cite{timebench} · Leakage @cite{meyer}</p>
+<p class="sources">Chronos-3 @cite{chronos3} · fev-bench @cite{fevbench} · TIME @cite{timebench} · EnergyBench @cite{energybench} · CREF @cite{cref} · Leakage @cite{meyer}</p>
 
 ---
 

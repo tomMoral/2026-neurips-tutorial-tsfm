@@ -36,9 +36,9 @@ BIKE_TASKS = [
     "a strike day",
 ]
 EEG_TASKS = [
-    "all channels, a seizure before it starts",
-    "the response to a stimulus, sleep stages",
-    "a drifting channel, its neighbours are fine",
+    "a seizure before it starts",
+    "sleep stages, a stimulus",
+    "a drifting channel",
     "blinks, and where on the scalp",
 ]
 CHANNELS = ["Fp1", "F3", "C3", "P3", "O1", "Oz"]
@@ -94,7 +94,7 @@ def listing(names, examples, color=PRIMARY):
 
 
 def data_card(examples, names=DATA_ROWS, kicker="DATA", color=ACCENT):
-    """A boxed listing under a kicker: the data in ochre so that it does not read as a task, or the scales of a series."""
+    """A boxed listing under a kicker: the data in ochre so that it does not read as a task, the tasks, or the scales of a series."""
     rows = listing(names, examples, color)
     kicker = text(kicker, 14, MUTED, "SEMIBOLD").next_to(rows, UP, buff=.25).align_to(rows, LEFT)
     box = RoundedRectangle(width=max(4.1, rows.width + .65), height=rows.height + kicker.height + .75, corner_radius=.12,
@@ -162,10 +162,8 @@ class Shuffle(Scene):
         days = VGroup(*[text(d, 16, MUTED).move_to([xs(24 * k + 12), bottom - .3, 0])
                         for k, d in enumerate(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])])
         line = polyline(week, left, width, bottom, height, vmax)
-        table = text("Shuffling the rows of a table loses nothing.", 22).move_to([left, -2.95, 0], aligned_edge=LEFT)
         self.play(FadeIn(head), FadeIn(unit), FadeIn(days))
         self.play(Create(line), run_time=1.5, rate_func=linear)
-        self.play(FadeIn(table))
         self.wait(.05)
 
         # 2. The same values, shuffled: each hour keeps its count and moves to a random slot
@@ -179,12 +177,14 @@ class Shuffle(Scene):
         shuffled[perm] = week
         self.play(Create(polyline(shuffled, left, width, bottom, height, vmax, ACCENT, 2)), dots.animate.set_opacity(.4),
                   run_time=1.2, rate_func=linear)
-        series = text("Shuffling a series destroys it.", 22, ACCENT, "SEMIBOLD").next_to(table, RIGHT, buff=.2)
+        # The series first, the table beside it: the contrast appears at once
+        series = text("Shuffling a series destroys it.", 22, ACCENT, "SEMIBOLD").move_to([left, -2.95, 0], aligned_edge=LEFT)
+        table = text("Shuffling the rows of a table loses nothing.", 22).next_to(series, RIGHT, buff=.2)
         # Takeaway as on the slides: centered, after an accent triangle
         marker = Triangle(color=ACCENT, fill_opacity=1, stroke_width=0).rotate(-PI / 2).scale_to_fit_height(.2)
         takeaway = VGroup(marker, text("Models must use the order: what came before predicts what comes next.",
                                        22, INK, "SEMIBOLD")).arrange(RIGHT, buff=.2)
-        self.play(FadeIn(series))
+        self.play(FadeIn(series), FadeIn(table))
         self.play(FadeIn(takeaway.move_to([0, -3.5, 0])))
         self.wait(.05)
 
@@ -372,10 +372,11 @@ class BikesToEEG(Scene):
         # 2. The univariate tasks, with the covariates still in view
         self.next_section("bike_forecast")
         head2 = title("One bike counter, many questions")
-        rows = listing(TASKS, BIKE_TASKS)
+        task_card = data_card(BIKE_TASKS, TASKS, "TASKS", PRIMARY)  # the tasks in the same box as the data
+        rows = task_card[2]
         for row in rows:
             row.set_opacity(.25)
-        self.play(FadeTransform(head, head2), FadeOut(card), FadeIn(rows))
+        self.play(FadeTransform(head, head2), FadeOut(card), FadeIn(task_card))
 
         # Forecasting: the next two days, with a band
         future = np.array(DATA["future"][:48])
@@ -526,10 +527,11 @@ class BikesToEEG(Scene):
 
         # 5. The same questions, each using the other channels
         self.next_section("eeg_forecast")
-        eeg_rows = listing(TASKS, EEG_TASKS)
+        eeg_card = data_card(EEG_TASKS, TASKS, "TASKS", PRIMARY)
+        eeg_rows = eeg_card[2]
         for row in eeg_rows:
             row.set_opacity(.25)
-        self.play(FadeTransform(card, eeg_rows))
+        self.play(FadeTransform(card, eeg_card))
 
         # Forecasting: every channel at once, with the paradigm known ahead
         ahead = VGroup(*[DashedVMobject(trace(c, signals[c, seen * fs - 1:], seen, ACCENT), num_dashes=25)
@@ -571,7 +573,7 @@ class BikesToEEG(Scene):
 
         # 6. The same table for both, the data on top and the tasks below
         self.next_section("table")
-        self.play(*[FadeOut(m) for m in self.mobjects if m not in (head4, eeg_rows)])
+        self.play(*[FadeOut(m) for m in self.mobjects if m not in (head4, eeg_card)])
         head6 = title("Same tasks, same models: from bikes to brains")
         def cell(s, color=INK, weight="NORMAL"):
             # A hidden bar, as tall as any glyph, puts every cell of a row on the same baseline
@@ -585,5 +587,5 @@ class BikesToEEG(Scene):
             for c, cell in enumerate(line_):
                 cell.move_to([[-5.2, -1.2, 2.6][c], 2.2 - .6 * r - .25 * (r > 2), 0], aligned_edge=LEFT)
         split = Line([-5.2, 2.2 - .6 * 2.5 - .12, 0], [5.2, 2.2 - .6 * 2.5 - .12, 0], color=RULE, stroke_width=1.5)
-        self.play(FadeTransform(head4, head6), FadeOut(eeg_rows), FadeIn(grid), FadeIn(split))
+        self.play(FadeTransform(head4, head6), FadeOut(eeg_card), FadeIn(grid), FadeIn(split))
         self.wait(.05)

@@ -8,6 +8,8 @@ import re
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+
+from deckfont import with_deck_font
 import numpy as np
 import pandas as pd
 
@@ -38,7 +40,7 @@ def axes(figsize=(8.5, 3.6)):
 def save(fig, name):
     out = HERE / name
     fig.savefig(out, facecolor=PAPER)
-    out.write_text(re.sub(r"font-family: [^;\"]*", "font-family: sans-serif", out.read_text()))
+    out.write_text(with_deck_font(out.read_text()))
     plt.close(fig)
 
 
@@ -113,7 +115,7 @@ cdf = np.interp(z, qs, levels, left=0, right=1)
 step = (z >= obs).astype(float)
 fig, ax = axes(figsize=(6, 3.8))
 ax.fill_between(z, cdf, step, color=ACCENT, alpha=.25, lw=0)
-ax.plot(z, cdf, color=ACCENT, lw=2.5, label="forecast CDF $F$")
+ax.plot(z, cdf, color=ACCENT, lw=2.5, label="forecast CDF")
 ax.plot(z, step, color=INK, lw=1.8, ls=":", label="what happened: 1{y ≤ z}")
 ax.plot(qs, levels, "o", color=ACCENT, ms=5)
 ax.set_ylabel("probability", color=MUTED)
@@ -202,7 +204,7 @@ ax.set_ylim(0, 1.35 * np.nanmax([future.max(), q50.max(), np.nanmax(naive)]))
 fig.tight_layout()
 save(fig, "metric_mase.svg")
 
-fig, ax = small(r"WQL: pinball loss $\rho_q$ per quantile")
+fig, ax = small("WQL: pinball loss per quantile")
 for q, line, color in [(.1, q10, PRIMARY), (.5, q50, MUTED), (.9, q90, ACCENT)]:
     ax.plot(hours, line, color=color, lw=1.6, label=f"q = {q}")
 ax.plot(hours, future, color=INK, lw=1.2, ls=":")

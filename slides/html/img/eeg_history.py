@@ -11,6 +11,8 @@ import re
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+
+from deckfont import with_deck_font
 import numpy as np
 import pandas as pd
 
@@ -82,7 +84,7 @@ def draw(path, benchmarks):
     fig.text(.015, .62 if benchmarks else .6, "pretraining EEG", rotation=90, ha="left", va="center", color=ACCENT, fontsize=14)
     fig.subplots_adjust(left=.13, right=.99, top=.98, bottom=.2 if benchmarks else .23)
     fig.savefig(path, facecolor=PAPER)
-    path.write_text(re.sub(r"font-family: [^;\"]*", "font-family: sans-serif", path.read_text()))
+    path.write_text(with_deck_font(path.read_text()))
     plt.close(fig)
 
 

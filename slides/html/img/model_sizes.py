@@ -8,6 +8,8 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
+from deckfont import with_deck_font
+
 PRIMARY, ACCENT, MUTED, RULE, PAPER, INK = "#1f6f50", "#a8680f", "#716b5e", "#c4b89a", "#f5f0e4", "#24221d"
 plt.rcParams.update({"font.family": "sans-serif", "font.size": 17, "svg.fonttype": "none"})
 
@@ -73,4 +75,4 @@ fig.tight_layout()
 out = Path(__file__).parent / "model_sizes.svg"
 fig.savefig(out, facecolor=PAPER)
 # Generic family only, so the deck font applies once the SVG is inlined
-out.write_text(re.sub(r"font-family: [^;\"]*", "font-family: sans-serif", out.read_text()))
+out.write_text(with_deck_font(out.read_text()))

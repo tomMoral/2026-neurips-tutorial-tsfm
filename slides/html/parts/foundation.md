@@ -27,7 +27,7 @@ Everywhere in language and vision nowadays.
 
 ---
 
-# Pretrain once, then learn the task with a few labels or in context
+# Pretrain once, then learn the task in context or with a few labels
 
 @svg[steps=ft|icl]{img/adapt.svg}
 

@@ -5,11 +5,11 @@
 # Covariates come in three kinds, and the future of some is known
 
 @cols{
-  @card[muted]{Past only}{Observed up to the origin. The weather so far. @muted{24 fev-bench tasks}}
+  @card[muted]{Past only}{Observed up to the origin. The weather so far.}
 }{
-  @card[accent]{Known future}{Known over the horizon too. Calendar, holidays, planned events. @muted{30 tasks}}
+  @card[accent]{Known future}{Known over the horizon too. Calendar, holidays, planned events.}
 }{
-  @card{Static}{One value per series. The site of the counter. @muted{19 tasks}}
+  @card{Static}{One value per series. The site of the counter.}
 }
 
 > Unlike other fields, part of the input is known in the future.
@@ -26,7 +26,7 @@
 @cols{
   One row of patches per covariate. Known-future rows fill the horizon. A static covariate is a row constant in time.
 }{
-  Or a regression on the side (TimesFM XReg), or table columns (TabICL).
+  Or a regression on the side @muted{(TimesFM XReg)}, or table columns @muted{(TabICL)}.
 }
 
 <p class="sources">TimesFM @cite{timesfm} · TabICL @cite{tabicl2}</p>
@@ -46,23 +46,6 @@
 }
 
 <p class="sources">TabICL @cite{tabicl} · TiRex-2 @cite{tirex2} · fev-bench @cite{fevbench} · GIFT-Eval @cite{gifteval}</p>
-
----
-
-# Attention masks decide who reads whom
-
-@svg[steps=mask]{img/grid_mask.svg}
-
-@small
-@cols{
-  Otherwise the target's future leaks back through a known-future row @muted{(t0)}.
-}{
-  TiRex-2 without the mask: @alert{−8.1} points, more than without covariates (−6.6).
-}
-
-Past-only covariates are forecast with the target. With CPM, only the target and these rows are masked: known-future rows stay visible over the horizon @muted{(t0)}.
-
-<p class="sources">TiRex-2 @cite{tirex2} · t0 @cite{t0}</p>
 
 ---
 
