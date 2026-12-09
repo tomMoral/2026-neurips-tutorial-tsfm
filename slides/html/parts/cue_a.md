@@ -247,5 +247,3 @@
 
 
 </div>
-
-@tiny{@muted{Mean over the 10 busiest streets, notebook run with N_COUNTERS = 10.}}

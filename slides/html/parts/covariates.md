@@ -26,7 +26,7 @@
 @cols{
   One row of patches per covariate. Known-future rows fill the horizon. A static covariate is a row constant in time.
 }{
-  Or a regression on the side @muted{(TimesFM XReg)}, or table columns @muted{(TabICL)}.
+  Or outside the model: a linear regression on the covariates next to the forecaster @muted{(TimesFM XReg)}, or one table row per time step, covariates as columns @muted{(TabICL)}.
 }
 
 <p class="sources">TimesFM @cite{timesfm} · TabICL @cite{tabicl2}</p>
@@ -70,13 +70,12 @@
 
 @svg[steps=joint|cross]{img/multiseries.svg}
 
-@small
 @cols{
-  @uncover<2->{**Multivariate**: you declare which series form one sample, like both directions of a street.}
+  @uncover<2->{@small{**Multivariate**: you declare which series form one sample, like both directions of a street.}}
 }{
-  @uncover<3->{**Cross-learning**: every series of the batch reads every other. Mixing forecast origins leaks the future.}
+  @uncover<3->{@small{**Cross-learning**: every series of the batch reads every other. Mixing forecast origins leaks the future.}}
 }
 
 @uncover<4->{
-> Multivariate is a structure you give. Cross-learning is a structure the model has to find.
+> Multivariate is a structure you give.<br>Cross-learning is a structure the model has to find.
 }

@@ -67,10 +67,11 @@ for model in [tu.Chronos3(), tu.Timestral(), tu.T0(), tu.TimesFM3()]:
 
 @small{
 - A yearly pattern needs a year of hourly history: more than 8,760 steps.
+- Training on such windows is costly: attention grows with the square of the context.
 - Models are trained on shorter windows, and beyond them the extra history does not help: it is cut, or the forecast gets worse than from a shorter context on the same series.
 }
 
-> Training must catch up with the context the data needs.
+> In-context learning must generalize beyond the training context.
 
 ---
 

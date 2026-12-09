@@ -15,6 +15,9 @@ BLOCKS = {"a": (0, 3, "the models, a first forecast, an honest score"),
           "b": (4, 5, "decoding on the bikes, and the patch-size question"),
           "c": (6, 10, "covariates, other sites, long history")}
 AVERAGED = (3, 6, 8)  # where Bd Sébastopol is not typical of the other streets
+SINGLE_DROPPED = (8,)  # the 10-street table alone tells the story
+MERGED = (6,)  # the 10-street table takes the place of the single-street one, next to its figure
+SKIPPED = {(10, 0)}  # (section, output): the §10 table, its figure tells the same
 
 
 
@@ -83,9 +86,17 @@ for block, (first, last, topic) in BLOCKS.items():
               f'[Notebook 01-forecasting, §{first}–{last}](nb:{anchor(first)}): {topic}\n\n'
               f'@tiny{{@muted{{Results of the notebook run below ↓}}}}']
     for n in range(first, last + 1):
-        outputs = sections[n]["outputs"]
+        outputs = [] if n in SINGLE_DROPPED and n in averaged else sections[n]["outputs"]
+        title = sections[n]["title"]
+        if n in MERGED and n in averaged:
+            table = next(item for item in averaged[n]["outputs"] if item[0] == "table")
+            outputs = [table if item[0] == "table" else item for item in outputs]
+            title += f", over {n_counters} streets"
         k = 0
         while k < len(outputs):
+            if (n, k) in SKIPPED:
+                k += 1
+                continue
             # A table next to its figure share one slide
             pair = outputs[k:k + 2]
             if len(pair) == 2 and {p[0] for p in pair} == {"svg", "table"} and not any(map(long, pair)) and wide(next(p for p in pair if p[0] == "svg")):
@@ -98,10 +109,10 @@ for block, (first, last, topic) in BLOCKS.items():
             else:
                 body = render(n, outputs[k], k)
                 k += 1
-            slides.append(f'<!-- .slide: class="nb-result" -->\n\n# [§{n}](nb:{anchor(n)}) {sections[n]["title"]}\n\n{body}')
-        if n in AVERAGED and n in averaged:
+            slides.append(f'<!-- .slide: class="nb-result" -->\n\n# [§{n}](nb:{anchor(n)}) {title}\n\n{body}')
+        if n in AVERAGED and n in averaged and n not in MERGED:
             table = next(item for item in averaged[n]["outputs"] if item[0] == "table")
             slides.append(f'<!-- .slide: class="nb-result" -->\n\n# [§{n}](nb:{anchor(n)}) {sections[n]["title"]}, over {n_counters} streets\n\n'
-                          f'{render(n, table, 0)}\n\n@tiny{{@muted{{Mean over the {n_counters} busiest streets, notebook run with N_COUNTERS = {n_counters}.}}}}')
+                          f'{render(n, table, 0)}')
     (PARTS / f"cue_{block}.md").write_text("\n\n--\n\n".join(slides) + "\n")
     print(block, len(slides) - 1, "result slides")

@@ -10,23 +10,24 @@ What we take home, and how to keep checking it.
 
 <!-- .slide: class="even-cards" -->
 
-# Strong pretrained models, uneven results across tasks
+# Foundation models: one pretraining, many tasks?
 
 @cols{
   @card{Forecasting}{
-  - In context: no training, no hyperparameters.
-  - Score many origins against seasonal naive.
-  - Test a covariate with a placebo.
+  - Forecasts are good on average, and keep improving on GIFT-Eval and fev-bench.
+  - Still open: long contexts and unhelpful covariates.
   }
 }{
   @card[accent]{Classification}{
-  - Frozen embeddings, a simple classifier.
-  - Choose the layer you read.
+  - Tokens adapted to time series are key.
+  - Synthetic pretraining nearly matches real data.
+  - Most ideas come from tabular FMs.
   }
 }{
   @card{EEG}{
-  - Level with the specialists, not yet better.
-  - Preprocess exactly as in pretraining.
+  - Spatial information enables cross-subject generalization.
+  - Results are uneven across tasks.
+  - A generic TSFM beats every EEG FM.
   }
 }
 
@@ -41,7 +42,7 @@ What we take home, and how to keep checking it.
 @svg[steps=fc|cl|eeg|takeaway|c3]{img/tsradar.svg}
 
 @uncover<5->{
-> <span class="fragment strike" data-fragment-index="5">The best forecaster is not the best classifier: benchmark the task you need.</span>
+> <span class="fragment strike" data-fragment-index="5">The best forecaster is not the best classifier</span>: benchmark the task you need.
 }
 
 <p class="sources">GIFT-Eval @cite{gifteval} · fev-bench @cite{fevbench} · UCR @cite{ucr} · Timestral @cite{timestral} · TimesFM 3 @cite{timesfm3} · t0 @cite{t0} · Chronos-3 @cite{chronos3} · TimEE @cite{timee} · Mantis @cite{mantis} · REVE @cite{reve} · CBraMod @cite{cbramod} · EEGNet @cite{eegnet} · Jean Zay run of 7 December, EEG axis: 8 datasets</p>

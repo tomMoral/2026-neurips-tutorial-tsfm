@@ -27,7 +27,7 @@
     .reveal .cols:has(> div ul) { align-items: stretch; }
     .reveal .cols > div:has(ul):not(:has(img, svg, table, tm-card, tm-svg)) { display: flex; flex-direction: column; justify-content: space-evenly; }
     /* A tall figure kept short, so that its slide keeps room for text */
-    .reveal section.fig-short svg { max-height: 230px; width: auto; display: block; margin: 0 auto; }
+    .reveal section.fig-short svg { max-height: 200px; width: auto; display: block; margin: 0 auto; }
     .reveal section.fig-mid svg.tm-fig { max-height: 290px; width: auto; display: block; margin: 0 auto; }
     /* Display equations that share a column with bullets */
     .reveal .eq-small .katex-display, .reveal .eq-small mjx-container[display="true"] { font-size: .8em; margin: .2em 0; }
@@ -38,7 +38,7 @@
     /* Notebook results stacked below each cue */
     .reveal .nb-result h1 { font-size: 1.3em; }
     .reveal .nb-table { font-size: .55em; }
-    .reveal .nb-table.long { font-size: .35em; max-height: 470px; overflow-y: auto; }
+    .reveal .nb-table.long { font-size: .35em; max-height: 400px; overflow-y: auto; }
     .reveal .nb-result .cols img { max-height: 380px !important; }
     .reveal .nb-table th { white-space: nowrap; }
     .reveal .nb-result .cols > div { min-width: 0; }
@@ -274,8 +274,26 @@
         finish(i);
       }
     });
+    // A takeaway sits halfway between the content above it and the bottom rule, never above the height it has on the summary slide
+    const placeTakeaway = s => {
+      const block = [...s.children].filter(c => !c.matches(".sources, aside, script, style")).at(-1);
+      const quote = block?.matches("blockquote") ? block : block?.querySelector(":scope > blockquote");
+      if (!quote || !s.offsetHeight || /^(Classification|EEG)/.test(s.dataset.kicker ?? "")) return;
+      // translate leaves the layout alone: nothing to reset before measuring
+      block.style.transitionProperty = "opacity, visibility";  // a fragment animates all properties: the shift must not lag
+      const box = s.getBoundingClientRect(), k = box.height / s.offsetHeight, y = e => (e.getBoundingClientRect().bottom - box.top) / k;
+      const prev = [...s.children].slice(0, [...s.children].indexOf(block)).reverse().find(c => c.getBoundingClientRect().height);
+      const sources = s.querySelector(".sources"), rule = sources ? (sources.getBoundingClientRect().top - box.top) / k : s.offsetHeight - 34;  // 34: footer rule above the slide bottom
+      const shift = parseFloat(block.style.translate?.split(" ")[1]) || 0, bottom = y(quote) - shift, h = quote.getBoundingClientRect().height / k;
+      block.style.translate = `0 ${Math.max(y(prev) + 4 + h, (y(prev) + rule + h) / 2, 467) - bottom}px`;  // 467 of 551: the summary slide's takeaway
+    };
+    placeTakeaway(Reveal.getCurrentSlide());
+    document.fonts.ready.then(() => placeTakeaway(Reveal.getCurrentSlide()));
+    if (print) slides.forEach(placeTakeaway);
+    ["fragmentshown", "fragmenthidden"].forEach(ev => Reveal.on(ev, () => placeTakeaway(Reveal.getCurrentSlide())));
     Reveal.on("slidechanged", e => {
       const i = slides.indexOf(e.currentSlide), back = e.previousSlide && slides.indexOf(e.previousSlide) > i;
+      placeTakeaway(e.currentSlide);
       if (!last[i]) return;
       if (back || rapid) {
         finish(i);

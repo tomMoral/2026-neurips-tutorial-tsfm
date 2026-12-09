@@ -1,10 +1,4 @@
-<!-- .slide: class="part-slide" -->
-
-<div class="part-num">Part 1 · Wrap-up</div>
-
-# What the bikes said
-
-Back from the notebook.
+@section{Wrapping up and open problems}{}
 
 ---
 
@@ -24,6 +18,7 @@ Back from the notebook.
 # On the bikes, a long context beats learning across sites
 
 @cols[1.2fr 1fr]{
+  @small
   - Both directions of a street, forecast jointly (notebook §6): no gain, within ±0.005 MASE over 10 streets.
   - 118 counters with almost no missing hours (notebook §9), Chronos-2 with cross-learning: 0.962 to 0.941 with 2048 steps of context.
   - A longer context alone, from one week to 2048 steps: 1.079 to 0.962.

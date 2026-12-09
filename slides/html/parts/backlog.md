@@ -104,6 +104,7 @@ The model reads the whole window at once, there is no future to predict.
 # Text becomes a covariate: forecasts steered by a description of the future
 
 @cols[1.2fr 1fr]{
+  @small
   - Chronos-3 @muted{(December 2026)}: "traffic returns to this region on the 31st at noon, over 3 hours".
   - An LLM translates the text into statements, a text encoder embeds them, and each embedding becomes a token in front of the series.
   - Every layer attends to the text along with the history.
