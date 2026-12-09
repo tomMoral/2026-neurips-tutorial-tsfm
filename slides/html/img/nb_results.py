@@ -15,9 +15,9 @@ BLOCKS = {"a": (0, 3, "the models, a first forecast, an honest score"),
           "b": (4, 5, "decoding on the bikes, and the patch-size question"),
           "c": (6, 10, "covariates, other sites, long history")}
 AVERAGED = (3, 6, 8)  # where Bd Sébastopol is not typical of the other streets
-SINGLE_DROPPED = (8,)  # the 10-street table alone tells the story
+SINGLE_DROPPED = (3, 8)  # the 10-street table alone tells the story
 MERGED = (6,)  # the 10-street table takes the place of the single-street one, next to its figure
-SKIPPED = {(10, 0)}  # (section, output): the §10 table, its figure tells the same
+SKIPPED = {(2, 1), (2, 2), (2, 3), (10, 0)}  # (section, output): only the first forecast of §2; the §10 table, its figure tells the same
 
 
 
