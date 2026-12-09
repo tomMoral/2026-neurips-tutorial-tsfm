@@ -61,7 +61,7 @@ From frozen embeddings to in-context learning.
 }
 }
 
-@uncover<2->{
+@uncover<3->{
 > (Often) different pre-training objectives, but similar backbones.
 }
 
