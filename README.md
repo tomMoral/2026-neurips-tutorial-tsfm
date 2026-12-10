@@ -32,14 +32,10 @@ The classification notebook needs the UCI HAR dataset: its first cell says where
 
 ## Slides
 
-The tutorial is presented with the HTML deck in [`slides/html/`](slides/html/).
-To view it, run `python slides/html/present.py`: it serves the deck and opens it in your browser.
+The tutorial is presented with the HTML deck in [`slides/html/`](slides/html/), published [online](https://tommoral.github.io/2026-neurips-tutorial-tsfm/) and as a [PDF](https://tommoral.github.io/2026-neurips-tutorial-tsfm/tsfm-tutorial.pdf).
+To view it locally, run `python slides/html/present.py`: it serves the deck and opens it in your browser.
 Press F for full screen, S for the speaker view and Esc for the overview.
 See [its README](slides/html/README.md) to edit the slides or export them to PDF.
-
-The beamer slides in [`slides/`](slides/) are also available as a [PDF](https://github.com/tomMoral/2026-neurips-tutorial-tsfm/releases/download/slides/tsfm_tutorial.pdf).
-The `Slides` workflow rebuilds them on every change to `slides/` on `main`.
-To build them locally, run `latexmk -pdf -outdir=build tsfm_tutorial.tex` in `slides/`.
 
 ## Setup
 
@@ -59,7 +55,7 @@ For a CUDA GPU on Linux, install PyTorch first from [pytorch.org](https://pytorc
 | [`tsfm_utils.py`](tsfm_utils.py) | Data loaders, metrics and one wrapper per model, all with the same `predict(context, horizon)` method |
 | [`data/`](data/) | The Paris bike counts and the Paris weather ([Open-Meteo](https://open-meteo.com/), CC BY 4.0) |
 | [`solutions/`](solutions/) | Solutions to the notebook exercises |
-| [`slides/`](slides/) | The beamer slides with the scripts of their figures, and the HTML deck in `slides/html/` |
+| [`slides/`](slides/) | The HTML deck in `slides/html/`, its manim animations in `slides/anim/` and the scripts of the EEG result figures in `slides/fig/` |
 | [`notes/`](notes/) | The session plan and the model cards |
 | [`tools/`](tools/) | Helpers for the notebooks: classification utilities, the sealed forecast, and the scripts that check and run them |
 

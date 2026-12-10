@@ -24,3 +24,9 @@ slides/anim/media/
 
 # the HTML slides keep their data files
 !slides/html/**/*.csv
+
+# local Claude Code settings
+.claude/
+
+# PDF export of the HTML slides, built by the Pages workflow
+slides/html/tsfm-tutorial.pdf

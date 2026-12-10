@@ -11,6 +11,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+# The margaret copy, else Playwright's own browser (CI)
 CHROMIUM = "/data/parietal/store3/work/thmoreau/claude-sandbox/workspace/tools/playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell"
 
 out = sys.argv[1]
@@ -21,7 +22,7 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 url = f"http://127.0.0.1:{server.server_port}/index.html?print-pdf"
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=CHROMIUM, args=["--disable-gpu", "--disable-dev-shm-usage"])
+    browser = p.chromium.launch(executable_path=CHROMIUM if Path(CHROMIUM).exists() else None, args=["--disable-gpu", "--disable-dev-shm-usage"])
     page = browser.new_page()
     page.on("console", lambda m: m.type == "error" and print("console:", m.text))
     page.goto(url, wait_until="networkidle")
