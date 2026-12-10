@@ -7,7 +7,8 @@
 <img src="slides/html/img/cover_strip.svg" alt="A week of Paris bike traffic next to an EEG recording" width="90%">
 
 [![Notebooks](https://github.com/tomMoral/2026-neurips-tutorial-tsfm/actions/workflows/notebooks.yml/badge.svg)](https://github.com/tomMoral/2026-neurips-tutorial-tsfm/actions/workflows/notebooks.yml)
-[![Slides](https://github.com/tomMoral/2026-neurips-tutorial-tsfm/actions/workflows/slides.yml/badge.svg)](https://github.com/tomMoral/2026-neurips-tutorial-tsfm/actions/workflows/slides.yml)
+[![Slides: online](https://img.shields.io/badge/slides-online-1b7a5a.svg)](https://tommoral.github.io/2026-neurips-tutorial-tsfm/)
+[![Slides: PDF](https://img.shields.io/badge/slides-PDF-b8860b.svg)](https://tommoral.github.io/2026-neurips-tutorial-tsfm/tsfm-tutorial.pdf)
 [![License: BSD 2-Clause](https://img.shields.io/badge/license-BSD%202--Clause-blue.svg)](LICENSE)
 
 </div>
