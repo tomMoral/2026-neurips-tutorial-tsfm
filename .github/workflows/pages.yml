@@ -1,6 +1,6 @@
 name: Pages
 
-# Publishes the HTML slides of slides/html/ on GitHub Pages.
+# Publishes the HTML slides of slides/html/ on GitHub Pages, with their PDF export.
 
 on:
   push:
@@ -23,6 +23,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install playwright
+          playwright install --with-deps --only-shell chromium
+          python slides/html/export_pdf.py slides/html/tsfm-tutorial.pdf
       - uses: actions/upload-pages-artifact@v3
         with:
           path: slides/html
