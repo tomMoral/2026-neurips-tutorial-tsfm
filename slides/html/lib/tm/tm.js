@@ -80,8 +80,10 @@ const tm = (() => {
 
   // <tm-svg src steps="a+b|c"> becomes the SVG itself, the listed ids revealed one step after the other
   async function inlineSvgs(text) {
-    for (const [tag, src, steps] of [...text.matchAll(/<tm-svg src="([^"]*)" steps="([^"]*)"><\/tm-svg>/g)]) {
-      let svg = (await (await fetch(src)).text()).replace(/<\?xml[^>]*>|<!DOCTYPE[^>]*>/g, "").replace(/\n\s*\n/g, "\n");
+    const tags = [...text.matchAll(/<tm-svg src="([^"]*)" steps="([^"]*)"><\/tm-svg>/g)];
+    const files = await Promise.all(tags.map(([, src]) => fetch(src).then(r => r.text())));  // all at once: one round trip, not one per figure
+    for (const [k, [tag, , steps]] of tags.entries()) {
+      let svg = files[k].replace(/<\?xml[^>]*>|<!DOCTYPE[^>]*>/g, "").replace(/\n\s*\n/g, "\n");
       svg = svg.replace(/<svg /, '<svg class="tm-fig" ');
       steps.split("|").filter(Boolean).forEach((step, i) => {
         for (const id of step.split("+")) svg = svg.replace(`id="${id}"`, `id="${id}" class="fragment" data-fragment-index="${i + 1}"`);
@@ -197,15 +199,19 @@ const tm = (() => {
   }
 
   // <tm-include src="parts/x.html|md" kicker="Section"> is replaced by the slides of that file
-  async function include() {
-    for (const el of document.querySelectorAll("tm-include")) {
-      const src = el.getAttribute("src"), kicker = el.getAttribute("kicker");
-      const text = await (await fetch(src)).text();
+  // The parts are fetched together but expanded in order, as section numbers and citations run across them
+  async function include(texts) {
+    const pending = [...document.querySelectorAll("tm-include")].map((el, k) => {
+      const src = el.getAttribute("src"), kicker = el.getAttribute("kicker"), text = texts[k];
+      if (!src.endsWith(".md")) return [el, src, kicker, text];
+      // --- separates slides, -- stacks a slide below the previous one (reveal's vertical slides)
+      const slide = s => inlineSvgs((kicker ? comment("slide", { "data-kicker": kicker }) + "\n" : "") + expand(s));
+      return [el, src, kicker, Promise.all(text.split(/^---\s*$/m).map(async h => (await Promise.all(h.split(/^--\s*$/m).map(slide))).join("\n\n--\n\n")))];
+    });
+    for (const [el, src, kicker, content] of pending) {
       const tpl = document.createElement("template");
       if (src.endsWith(".md")) {
-        // --- separates slides, -- stacks a slide below the previous one (reveal's vertical slides)
-        const slide = s => inlineSvgs((kicker ? comment("slide", { "data-kicker": kicker }) + "\n" : "") + expand(s));
-        const slides = await Promise.all(text.split(/^---\s*$/m).map(async h => (await Promise.all(h.split(/^--\s*$/m).map(slide))).join("\n\n--\n\n")));
+        const slides = await content;
         const section = document.createElement("section");
         section.dataset.markdown = "";
         section.dataset.separatorVertical = "^\\r?\\n--\\r?\\n$";
@@ -215,7 +221,7 @@ const tm = (() => {
         section.append(textarea);
         tpl.content.append(section);
       } else {
-        tpl.innerHTML = text;
+        tpl.innerHTML = content;
         if (kicker) for (const s of tpl.content.children) s.dataset.kicker ??= kicker;
       }
       el.replaceWith(tpl.content);
@@ -284,8 +290,9 @@ const tm = (() => {
 
   // Start the deck: include the parts, then reveal.js with the tm defaults
   async function start({ bib: bibFile, ...config } = {}) {
+    const texts = Promise.all([...document.querySelectorAll("tm-include")].map(el => fetch(el.getAttribute("src")).then(r => r.text())));
     if (bibFile) parseBib(await (await fetch(bibFile)).text());
-    await include();
+    await include(await texts);
     await Reveal.initialize({
       width: 980, height: 551, margin: 0, center: false, hash: true, transition: "fade",
       slideNumber: "c/t", showSlideNumber: "all", pdfSeparateFragments: true, pdfMaxPagesPerSlide: 1,
