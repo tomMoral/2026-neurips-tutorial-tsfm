@@ -48,6 +48,9 @@ dependencies:
       - tfc-t0[torch]>=0.6.0
       - "tabicl[forecast]"
       - mantis-tsfm      # classification part
+      - timee-ts         # classification part
+      - aeon             # classification part: ROCKET features
+      - umap-learn       # classification part: embedding maps
       - mne              # EEG data: sleep, BCI
       - pooch            # EEG data: Siena Scalp, BCI Competition IV 2a
       - "braindecode[hub]"  # EEGNet, LaBraM weights from the Hugging Face Hub
