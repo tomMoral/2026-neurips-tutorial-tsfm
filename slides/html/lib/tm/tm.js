@@ -288,8 +288,91 @@ const tm = (() => {
   }
   customElements.define("tm-flow", TmFlow);
 
-  // Start the deck: include the parts, then reveal.js with the tm defaults
-  async function start({ bib: bibFile, ...config } = {}) {
+  // Animations, numbering and takeaways, once reveal.js runs:
+  // - under each background video, its vector still (same name, .svg): the first frame when entering forward,
+  //   its own last frame once finished, skipped, entered backward or printed;
+  // - Next while a video plays jumps to its end; a press within 1 s of the previous one lands on the end of the next step;
+  // - one number per slide as the audience sees it: the steps of a scene (anim/Scene_0001_step.mp4, or data-frame) share it,
+  //   vertical slides take the number of the slide above, and the count stops before the "Backup" kicker;
+  // - a takeaway sits halfway between the content above it and the bottom rule, never higher than 84 px above the slide bottom.
+  function pace(fixedTakeaways) {
+    const slides = Reveal.getSlides();
+    const last = slides.map(s => s.dataset.backgroundVideo?.replace(/\.mp4$/, ".svg"));
+    const show = (i, url) => {
+      Reveal.getSlideBackground(slides[i]).querySelector(".slide-background-content").style.backgroundImage = url ? `url("${url}")` : "";
+    };
+    const print = /print-pdf/.test(location.search);
+    slides.forEach((s, i) => last[i] && show(i, print ? last[i] : last[i - 1]));
+    // Print copies each background into its page once the layout is done
+    const printStills = () => slides.forEach((s, i) => {
+      const content = last[i] && s.closest(".pdf-page")?.querySelector(".slide-background-content");
+      if (content) content.style.backgroundImage = `url("${last[i]}")`;
+    });
+    if (print) { printStills(); Reveal.on("pdf-ready", printStills); }
+
+    const scene = s => s.dataset.frame ?? s.dataset.backgroundVideo?.match(/anim\/([A-Za-z]+)_\d{4}/)?.[1];
+    const number = [];
+    slides.forEach((s, i) => {
+      const prev = number.at(-1) ?? 0;
+      number.push(Reveal.getIndices(s).v > 0 || (i > 0 && scene(s) && scene(s) === scene(slides[i - 1])) ? prev : prev + 1);
+    });
+    const total = number[slides.findIndex(s => s.dataset.kicker === "Backup") - 1] ?? number.at(-1);
+    Reveal.configure({ slideNumber: s => [number[slides.indexOf(s)], "/", total] });
+
+    const video = slide => Reveal.getSlideBackground(slide)?.querySelector("video");
+    const finish = i => {
+      const v = video(slides[i]);
+      show(i, last[i]);
+      if (v) { v.pause(); v.style.visibility = "hidden"; }
+    };
+    let lastPress = 0, rapid = false;
+    Reveal.on("beforeslidechange", e => {
+      const now = performance.now();
+      rapid = now - lastPress < 1000;
+      lastPress = now;
+      Reveal.getRevealElement().classList.toggle("rapid", rapid);
+      const i = slides.indexOf(Reveal.getCurrentSlide()), v = video(slides[i]);
+      if (!rapid && e.indexh > Reveal.getIndices().h && v && !v.paused && !v.ended && v.style.visibility !== "hidden") {
+        e.preventDefault();
+        finish(i);
+      }
+    });
+
+    const placeTakeaway = s => {
+      const block = [...s.children].filter(c => !c.matches(".sources, aside, script, style")).at(-1);
+      const quote = block?.matches("blockquote") ? block : block?.querySelector(":scope > blockquote");
+      if (!quote || !s.offsetHeight || fixedTakeaways?.test(s.dataset.kicker ?? "")) return;
+      // translate leaves the layout alone: nothing to reset before measuring
+      block.style.transitionProperty = "opacity, visibility";  // a fragment animates all properties: the shift must not lag
+      const box = s.getBoundingClientRect(), k = box.height / s.offsetHeight, y = e => (e.getBoundingClientRect().bottom - box.top) / k;
+      const prev = [...s.children].slice(0, [...s.children].indexOf(block)).reverse().find(c => c.getBoundingClientRect().height);
+      const sources = s.querySelector(".sources"), rule = sources ? (sources.getBoundingClientRect().top - box.top) / k : s.offsetHeight - 34;  // 34: footer rule above the slide bottom
+      const shift = parseFloat(block.style.translate?.split(" ")[1]) || 0, bottom = y(quote) - shift, h = quote.getBoundingClientRect().height / k;
+      block.style.translate = `0 ${Math.max(y(prev) + 4 + h, (y(prev) + rule + h) / 2, s.offsetHeight - 84) - bottom}px`;
+    };
+    placeTakeaway(Reveal.getCurrentSlide());
+    document.fonts.ready.then(() => placeTakeaway(Reveal.getCurrentSlide()));
+    if (print) slides.forEach(placeTakeaway);
+    ["fragmentshown", "fragmenthidden"].forEach(ev => Reveal.on(ev, () => placeTakeaway(Reveal.getCurrentSlide())));
+    Reveal.on("slidechanged", e => {
+      const i = slides.indexOf(e.currentSlide), back = e.previousSlide && slides.indexOf(e.previousSlide) > i;
+      placeTakeaway(e.currentSlide);
+      if (!last[i]) return;
+      if (back || rapid) {
+        finish(i);
+        // reveal starts the background video after this event
+        video(e.currentSlide)?.addEventListener("play", ev => ev.target.pause(), { once: true });
+      } else {
+        show(i, last[i - 1]);
+        const v = video(e.currentSlide);
+        if (v) v.style.visibility = "";
+      }
+    });
+  }
+
+  // Start the deck: include the parts, then reveal.js with the tm defaults.
+  // fixedTakeaways: a regexp on the kicker of the slides whose takeaways keep their place in the flow
+  async function start({ bib: bibFile, fixedTakeaways, ...config } = {}) {
     const texts = Promise.all([...document.querySelectorAll("tm-include")].map(el => fetch(el.getAttribute("src")).then(r => r.text())));
     if (bibFile) parseBib(await (await fetch(bibFile)).text());
     await include(await texts);
@@ -306,6 +389,7 @@ const tm = (() => {
     Reveal.on("slidechanged", layout);
     Reveal.on("resize", layout);
     Reveal.on("pdf-ready", layout);
+    pace(fixedTakeaways);
   }
 
   return { start };

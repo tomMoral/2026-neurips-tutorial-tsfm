@@ -72,6 +72,41 @@ html, body, .reveal-viewport { background: var(--tm-paper); }  /* paper from the
 .cols { display: grid; margin: .4em 0; grid-template-columns: var(--cols, 1fr 1fr); gap: 1.6em; align-items: start; }
 .muted { color: var(--tm-muted); font-size: .8em; }
 .alert { color: var(--tm-accent); font-weight: 600; }
+.reveal .slides a { color: var(--tm-primary); text-decoration-color: color-mix(in srgb, var(--tm-primary) 35%, transparent); }
+/* A slide whose body sits in the middle of the space under its title */
+.reveal .slides section.vcenter { display: flex !important; flex-direction: column; }
+.reveal .slides section.vcenter > .cols { margin: auto 0; align-items: center; }
+/* A question card over a bullet list: the list fills the height under the card */
+.reveal .slides section.spread { display: flex !important; flex-direction: column; }
+.reveal section.spread > .small { flex: 1; display: flex; flex-direction: column; margin: .6em 0 1.2em; }
+.reveal section.spread > .small > ul { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
+/* A column of a few bullets next to a figure spreads over the height of the figure */
+.reveal .cols:has(> div ul) { align-items: stretch; }
+.reveal .cols > div:has(ul):not(:has(img, svg, table, tm-card, tm-svg)) { display: flex; flex-direction: column; justify-content: space-evenly; }
+/* Cards side by side share one height */
+.reveal .even-cards .cols { align-items: stretch; }
+.reveal .even-cards .cols > div { display: flex; flex-direction: column; }
+.reveal .even-cards .cols > div > tm-card { flex: 1; }
+/* A tall figure kept short, so that its slide keeps room for text */
+.reveal section.fig-short svg { max-height: 200px; width: auto; display: block; margin: 0 auto; }
+.reveal section.fig-mid svg.tm-fig { max-height: 290px; width: auto; display: block; margin: 0 auto; }
+/* A figure still to come from a co-author */
+.reveal .fig-missing { display: flex; align-items: center; justify-content: center; height: 200px; margin: .3em 0; border: 2px dashed var(--tm-rule); border-radius: 8px; color: var(--tm-muted); font-size: .55em; }
+/* Display equations that share a column with bullets */
+.reveal .eq-small .katex-display, .reveal .eq-small mjx-container[display="true"] { font-size: .8em; margin: .2em 0; }
+/* A code snippet that has to fit the slide; long lines wrap, as TeX listings do */
+.reveal .code-small pre { font-size: .58em; }
+.reveal .code-small pre code { white-space: pre-wrap; }
+/* A small table next to a figure */
+.reveal .small-table { font-size: .6em; }
+.reveal .small-table td, .reveal .small-table th { padding: .2em .5em; white-space: nowrap; }
+/* Ticks and crosses replace the bullet triangle */
+.reveal ul.marks > li::before { content: none; }
+.reveal ul.marks { padding-left: 0; }
+/* Sources of a slide: <p class="sources">, under the footer rule, which becomes their top border */
+.reveal .sources { position: absolute; left: 2.4rem; right: 2.4rem; bottom: .3rem; margin: 0; padding: .3rem 4.5rem 0 0; border-top: 1px solid var(--tm-rule); font-size: 10px; line-height: 1.2; color: var(--tm-muted); }
+.reveal .sources .cite { font-size: 1em; }
+.reveal .slides section:has(.sources)::after { content: none; }
 
 /* Cover: <section class="tm-cover" data-kicker="Event"> */
 .reveal .tm-cover, html.reveal-print .reveal .slides section.tm-cover { display: flex !important; flex-direction: column; justify-content: center; }
@@ -80,13 +115,34 @@ html, body, .reveal-viewport { background: var(--tm-paper); }  /* paper from the
 .reveal .tm-logos { position: absolute; right: 2.4rem; bottom: 2rem; display: flex; gap: 1.5rem; align-items: center; }
 .reveal .tm-logos img { height: 3rem; margin: 0; mix-blend-mode: multiply; }
 
-/* > quote in markdown: the takeaway, a plain sentence after an arrow */
+/* Part opener: <section class="part-slide">, a <div class="part-num"> label over the title */
+.reveal .part-slide { display: flex !important; flex-direction: column; justify-content: center; }
+.reveal .part-slide .part-num { color: var(--tm-accent); font-weight: 600; font-size: .8em; letter-spacing: .08em; text-transform: uppercase; margin-bottom: .3em; }
+.reveal .part-slide h1 { font-size: 1.6em; }
+.reveal .part-slide p { color: var(--tm-muted); }
+
+/* Presenters: <div class="presenters">, one <figure> with a round photo per person */
+.reveal .presenters { display: flex; justify-content: space-around; margin: auto 0; }
+.reveal .presenters figure { margin: 0; text-align: center; width: 30%; }
+.reveal .presenters img { width: 260px; height: 260px; border-radius: 50%; object-fit: cover; margin: 0 auto .4em; display: block; }
+.reveal .presenters figcaption { display: flex; flex-direction: column; gap: .15em; font-size: .8em; }
+.reveal .presenters figcaption span { color: var(--tm-muted); font-size: .85em; }
+.reveal .presenters figcaption em { color: var(--tm-accent); font-style: normal; font-weight: 600; font-size: .85em; }
+
+/* Animations: <section class="tm-video" data-background-video="anim/Scene_0001_step.mp4">, a vector still beside each video (see tm.js) */
+.reveal .slides section.tm-video::after, .reveal .slides section.tm-video[data-kicker]::before { content: none; }
+html.reveal-print .reveal .slide-background video { display: none !important; }
+/* Rapid presses cut the fade: overlapping fades would blink */
+.reveal.rapid .slides section, .reveal.rapid .backgrounds .slide-background { transition: none !important; }
+
+/* > quote in markdown: the takeaway, centered after an accent triangle as in the beamer theme; tm.js places it (see placeTakeaway) */
 .reveal blockquote {
   width: auto; box-shadow: none; background: none; border: 0; padding: 0; margin: 1em 0 0;
-  font-style: normal; text-align: left; font-weight: 600; display: block;
+  font-style: normal; text-align: center; font-weight: 600; display: block;
 }
 .reveal blockquote p { margin: 0; }
-.reveal blockquote > :first-child::before { content: "⇒ "; color: var(--tm-accent); }
+.reveal blockquote > :first-child::before { content: ""; display: inline-block; width: .6em; height: .62em; margin-right: .6em;
+  background: var(--tm-accent); clip-path: polygon(0 0, 100% 50%, 0 100%); vertical-align: .02em; }
 
 /* <tm-card heading="..." tone="accent|muted">: a block with a tinted heading band. While a class="fragment hot" card is current, its band fills and the other cards fade */
 tm-card {
@@ -151,6 +207,19 @@ tm-flow text { fill: white; font: 600 15px "Source Sans 3", sans-serif; text-anc
 .reveal :is(h1, h2) .cite { float: right; font-size: 14px; font-weight: 400; margin-top: .9em; }
 .reveal ol.references { font-size: .7em; }
 .reveal ol.references li { margin: .4em 0; }
+/* Paper headers piling up, the newest on top, the caption of each older one still visible; a veiled box can close the pile */
+.reveal .paper-pile { position: relative; height: 440px; }
+.reveal .paper-pile figure { position: absolute; width: 380px; margin: 0; padding: 4px 8px 6px; background: white; border: 1px solid var(--tm-rule); box-shadow: 0 6px 16px rgba(36, 34, 29, .18); }
+.reveal .paper-pile figcaption { font-size: .48em; color: var(--tm-ink); margin-bottom: 2px; }
+.reveal .paper-pile .pile-veil { position: absolute; top: -10px; left: -40px; right: -40px; height: 380px; z-index: 9; background: color-mix(in srgb, var(--tm-paper) 65%, transparent); }
+.reveal .paper-pile .pile-box { position: absolute; left: 22%; width: 56%; top: 150px; z-index: 10; padding: .6em .9em; background: #fffdf8;
+  border: 3px solid var(--tm-primary); border-radius: 10px; box-shadow: 0 10px 30px rgba(36, 34, 29, .3); font-size: .95em; font-weight: 600; text-align: center; color: var(--tm-ink); }
+.reveal .paper-pile img { display: block; width: 100%; height: 125px; object-fit: cover; object-position: top; margin: 0; }
+/* Paper headers in a grid */
+.reveal .paper-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6em 1em; margin-top: .3em; }
+.reveal .paper-grid figure { margin: 0; }
+.reveal .paper-grid img { width: 100%; height: 105px; object-fit: contain; object-position: top; margin: 0; border: 1px solid var(--tm-rule); background: white; }
+.reveal .paper-grid figcaption { font-size: .5em; color: var(--tm-muted); margin-top: .2em; }
 
 /* @section: an opener with a numbered badge, a subtitle and its references */
 .reveal .tm-section { height: 100%; display: flex; flex-direction: column; justify-content: center; }

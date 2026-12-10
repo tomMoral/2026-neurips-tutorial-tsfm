@@ -7,34 +7,12 @@
   <link rel="stylesheet" href="lib/tm/tm.css">
   <style>
     :root { --tm-footer: "Time series foundation models · NeurIPS Paris 2026"; }
-    /* The manim videos carry their own title: no footer or section name over them */
-    .reveal .slides section.tm-video::after, .reveal .slides section.tm-video[data-kicker]::before { content: none; }
-    /* Plain links in the deck colours */
-    .reveal .slides a:not(.nb-link) { color: #1f6f50; text-decoration-color: rgba(31, 111, 80, .35); }
     /* Links to the notebook sections, written nb:<anchor> in the parts */
     .reveal a.nb-link { color: #a8680f; font-weight: 600; text-decoration: none; white-space: nowrap; }
-    /* Cards side by side share one height */
-    .reveal .even-cards .cols { align-items: stretch; }
-    .reveal .even-cards .cols > div { display: flex; flex-direction: column; }
-    .reveal .even-cards .cols > div > tm-card { flex: 1; }
-    /* Rapid presses cut the fade: overlapping fades would blink */
-    .reveal.rapid .slides section, .reveal.rapid .backgrounds .slide-background { transition: none !important; }
     /* Section openers: one square per section so far, the past ones green, the current one empty like a predicted token, read by thin attention arcs */
     .reveal .tm-num.squares { width: auto; height: auto; background: none; }
     .reveal .tm-num.squares svg { height: 2.4em; width: auto; overflow: visible; }
     .reveal .part-slide .opener-tokens svg { height: 5rem; width: auto; overflow: visible; margin-bottom: .5em; }
-    /* A column of a few bullets next to a figure spreads over the height of the figure */
-    .reveal .cols:has(> div ul) { align-items: stretch; }
-    .reveal .cols > div:has(ul):not(:has(img, svg, table, tm-card, tm-svg)) { display: flex; flex-direction: column; justify-content: space-evenly; }
-    /* A tall figure kept short, so that its slide keeps room for text */
-    .reveal section.fig-short svg { max-height: 200px; width: auto; display: block; margin: 0 auto; }
-    .reveal section.fig-mid svg.tm-fig { max-height: 290px; width: auto; display: block; margin: 0 auto; }
-    /* Display equations that share a column with bullets */
-    .reveal .eq-small .katex-display, .reveal .eq-small mjx-container[display="true"] { font-size: .8em; margin: .2em 0; }
-    /* A figure still to come from a co-author */
-    .reveal .fig-missing { display: flex; align-items: center; justify-content: center; height: 200px; margin: .3em 0; border: 2px dashed var(--tm-rule); border-radius: 8px; color: var(--tm-muted); font-size: .55em; }
-    /* Print: the video would show its first frame over the still of its last one */
-    html.reveal-print .reveal .slide-background video { display: none !important; }
     /* Notebook results stacked below each cue */
     .reveal .nb-result h1 { font-size: 1.3em; }
     .reveal .nb-table { font-size: .55em; }
@@ -45,67 +23,18 @@
     .reveal .nb-result img { max-height: 420px !important; max-width: 100% !important; width: auto !important; height: auto !important; object-fit: contain; }
     .reveal .nb-table table { margin: 0 auto; }
     .reveal .nb-table td, .reveal .nb-table th { padding: .15em .5em; }
-    /* Presenters: round photos side by side */
-    .reveal .presenters { display: flex; justify-content: space-around; margin: auto 0; }
-    .reveal .presenters figure { margin: 0; text-align: center; width: 30%; }
-    .reveal .presenters img { width: 260px; height: 260px; border-radius: 50%; object-fit: cover; margin: 0 auto .4em; display: block; }
-    .reveal .presenters figcaption { display: flex; flex-direction: column; gap: .15em; font-size: .8em; }
-    .reveal .presenters figcaption span { color: var(--tm-muted); font-size: .85em; }
-    .reveal .presenters figcaption em { color: var(--tm-accent); font-style: normal; font-weight: 600; font-size: .85em; }
     /* Part 2: room between a figure and the bullets under it */
     .reveal section[data-kicker^="Classification"] .small > ul:first-child { margin-top: 1.6em; }
-    /* Ticks and crosses replace the bullet triangle */
-    .reveal ul.marks > li::before { content: none; }
-    .reveal ul.marks { padding-left: 0; }
     /* Two figures of one row: headers on one line above, figures top-aligned, an arrow between */
     .reveal .gen-row { display: grid; grid-template-columns: 1fr auto 1.25fr; column-gap: .6em; row-gap: .4em; align-items: center; font-size: .8em; font-weight: 600; color: var(--tm-primary); }
     .reveal .gen-row img { width: 100%; margin: 0; }
     .reveal .gen-row .gen-arrow { color: var(--tm-ink); font-weight: 400; font-size: 1.4em; }
-    /* A question card over a bullet list: the list fills the height under the card */
-    .reveal .slides section.spread { display: flex !important; flex-direction: column; }
-    .reveal section.spread > .small { flex: 1; display: flex; flex-direction: column; margin: .6em 0 1.2em; }
-    .reveal section.spread > .small > ul { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
-    /* Takeaways as in the beamer theme: centered, after an accent triangle */
-    .reveal blockquote { text-align: center; }
-    .reveal blockquote > :first-child::before { content: ""; display: inline-block; width: .6em; height: .62em; margin-right: .6em;
-      background: var(--tm-accent); clip-path: polygon(0 0, 100% 50%, 0 100%); vertical-align: .02em; }
     /* The recipe flow leaves room for its two cards and the takeaway */
     .reveal section.recipe tm-flow { margin: 1.2em 0 1.2em; }
-    /* A code snippet that has to fit the slide */
-    .reveal .code-small pre { font-size: .58em; }
-    .reveal .code-small pre code { white-space: pre-wrap; }  /* long lines wrap, as the TeX listings do */
-    /* A small table next to a figure */
-    .reveal .small-table { font-size: .6em; }
-    .reveal .small-table td, .reveal .small-table th { padding: .2em .5em; white-space: nowrap; }
-    /* Part opener: a label over the title, no speaker block */
-    .reveal .part-slide { display: flex !important; flex-direction: column; justify-content: center; }
-    .reveal .part-slide .part-num { color: var(--tm-accent); font-weight: 600; font-size: .8em; letter-spacing: .08em; text-transform: uppercase; margin-bottom: .3em; }
-    .reveal .part-slide h1 { font-size: 1.6em; }
-    .reveal .part-slide p { color: var(--tm-muted); }
-    /* Sources of a slide take the place of the footer: the footer rule becomes their top border, so they always sit under it */
-    .reveal .sources { position: absolute; left: 2.4rem; right: 2.4rem; bottom: .3rem; margin: 0; padding: .3rem 4.5rem 0 0; border-top: 1px solid var(--tm-rule); font-size: 10px; line-height: 1.2; color: var(--tm-muted); }
-    .reveal .sources .cite { font-size: 1em; }
-    .reveal .slides section:has(.sources)::after { content: none; }
     /* A page of a beamer PDF (img/pdf_part.py): the page brings its own footer and number */
     .reveal .slides section.pdf-page::after, .reveal .slides section.pdf-page[data-kicker]::before { content: none; }
     .reveal:has(section.pdf-page.present) .slide-number { display: none !important; }  /* reveal shows it with an inline style */
     .reveal .pdf-link { position: absolute; display: block; }
-    /* A slide whose body sits in the middle of the space under its title */
-    .reveal .slides section.vcenter { display: flex !important; flex-direction: column; }
-    .reveal .slides section.vcenter > .cols { margin: auto 0; align-items: center; }
-    /* Paper headers piling up, the newest on top: the caption of each older one stays visible */
-    .reveal .paper-pile { position: relative; height: 440px; }
-    .reveal .paper-pile figure { position: absolute; width: 380px; margin: 0; padding: 4px 8px 6px; background: white; border: 1px solid var(--tm-rule); box-shadow: 0 6px 16px rgba(36, 34, 29, .18); }
-    .reveal .paper-pile figcaption { font-size: .48em; color: var(--tm-ink); margin-bottom: 2px; }
-    .reveal .paper-pile .pile-veil { position: absolute; top: -10px; left: -40px; right: -40px; height: 380px; z-index: 9; background: rgba(245, 240, 228, .65); }
-    .reveal .paper-pile .pile-box { position: absolute; left: 22%; width: 56%; top: 150px; z-index: 10; padding: .6em .9em; background: #fffdf8;
-      border: 3px solid #1f6f50; border-radius: 10px; box-shadow: 0 10px 30px rgba(36, 34, 29, .3); font-size: .95em; font-weight: 600; text-align: center; color: #24221d; }
-    .reveal .paper-pile img { display: block; width: 100%; height: 125px; object-fit: cover; object-position: top; margin: 0; }
-    /* Paper headers in a 3 by 2 grid */
-    .reveal .paper-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6em 1em; margin-top: .3em; }
-    .reveal .paper-grid figure { margin: 0; }
-    .reveal .paper-grid img { width: 100%; height: 105px; object-fit: contain; object-position: top; margin: 0; border: 1px solid var(--tm-rule); background: white; }
-    .reveal .paper-grid figcaption { font-size: .5em; color: var(--tm-muted); margin-top: .2em; }
     /* The reference list in two columns */
     .reveal ol.references { columns: 2; column-gap: 2em; font-size: .5em; }
     /* Full-frame cue to switch to the notebook */
@@ -188,8 +117,8 @@
 <script src="lib/vendor/reveal/plugin/notes.js"></script>
 <script src="lib/tm/tm.js"></script>
 <script>
-  // Under each animation video, its last frame (same name, vector .svg). Going back hides the video, so that frame shows.
-  tm.start({ bib: "refs.bib" }).then(() => {
+  // The EEG part keeps its takeaways where its author put them
+  tm.start({ bib: "refs.bib", fixedTakeaways: /^(Classification|EEG)/ }).then(() => {
     // Part and section openers: a forecast of tokens, parts on the first row, the sections of the current part below.
     // Past tokens are green, the current one is empty like a predicted token, read by thin attention arcs.
     const square = (x, y, side, now) => now
@@ -240,81 +169,6 @@
       a.target = "_blank";
       a.classList.add("nb-link");
     }
-    // Under each video, a still: its first frame (the last frame of the video before) when entering forward,
-    // its own last frame once finished or skipped, with the video hidden
-    const slides = Reveal.getSlides();
-    const last = slides.map(s => s.dataset.backgroundVideo?.replace(/\.mp4$/, ".svg"));
-    const show = (i, url) => {
-      Reveal.getSlideBackground(slides[i]).querySelector(".slide-background-content").style.backgroundImage = url ? `url("${url}")` : "";
-    };
-    // A printed page shows the end of its step
-    const print = /print-pdf/.test(location.search);
-    slides.forEach((s, i) => last[i] && show(i, print ? last[i] : last[i - 1]));
-    // Print copies each background into its page, once the layout is done: show there the last frame of the step
-    const printStills = () => slides.forEach((s, i) => {
-      const content = last[i] && s.closest(".pdf-page")?.querySelector(".slide-background-content");
-      if (content) content.style.backgroundImage = `url("${last[i]}")`;
-    });
-    if (print) { printStills(); Reveal.on("pdf-ready", printStills); }
-    // One number per slide as the audience sees it: the steps of an animation share it, the notebook results below a cue take the cue's
-    const scene = s => s.dataset.frame ?? s.dataset.backgroundVideo?.match(/anim\/([A-Za-z]+)_\d{4}/)?.[1];
-    const number = [];
-    slides.forEach((s, i) => {
-      const prev = number.at(-1) ?? 0;
-      number.push(Reveal.getIndices(s).v > 0 || (i > 0 && scene(s) && scene(s) === scene(slides[i - 1])) ? prev : prev + 1);
-    });
-    const total = number[slides.findIndex(s => s.dataset.kicker === "Backup") - 1] ?? number.at(-1);
-    Reveal.configure({ slideNumber: s => [number[slides.indexOf(s)], "/", total] });
-    // Next while a video plays: jump to its end. Within 1 s of the previous press: land on the end of the next step, unplayed
-    const video = slide => Reveal.getSlideBackground(slide)?.querySelector("video");
-    const finish = i => {
-      const v = video(slides[i]);
-      show(i, last[i]);
-      if (v) { v.pause(); v.style.visibility = "hidden"; }
-    };
-    let lastPress = 0, rapid = false;
-    Reveal.on("beforeslidechange", e => {
-      const now = performance.now();
-      rapid = now - lastPress < 1000;
-      lastPress = now;
-      Reveal.getRevealElement().classList.toggle("rapid", rapid);
-      const i = slides.indexOf(Reveal.getCurrentSlide()), v = video(slides[i]);
-      if (!rapid && e.indexh > Reveal.getIndices().h && v && !v.paused && !v.ended && v.style.visibility !== "hidden") {
-        e.preventDefault();
-        finish(i);
-      }
-    });
-    // A takeaway sits halfway between the content above it and the bottom rule, never above the height it has on the summary slide
-    const placeTakeaway = s => {
-      const block = [...s.children].filter(c => !c.matches(".sources, aside, script, style")).at(-1);
-      const quote = block?.matches("blockquote") ? block : block?.querySelector(":scope > blockquote");
-      if (!quote || !s.offsetHeight || /^(Classification|EEG)/.test(s.dataset.kicker ?? "")) return;
-      // translate leaves the layout alone: nothing to reset before measuring
-      block.style.transitionProperty = "opacity, visibility";  // a fragment animates all properties: the shift must not lag
-      const box = s.getBoundingClientRect(), k = box.height / s.offsetHeight, y = e => (e.getBoundingClientRect().bottom - box.top) / k;
-      const prev = [...s.children].slice(0, [...s.children].indexOf(block)).reverse().find(c => c.getBoundingClientRect().height);
-      const sources = s.querySelector(".sources"), rule = sources ? (sources.getBoundingClientRect().top - box.top) / k : s.offsetHeight - 34;  // 34: footer rule above the slide bottom
-      const shift = parseFloat(block.style.translate?.split(" ")[1]) || 0, bottom = y(quote) - shift, h = quote.getBoundingClientRect().height / k;
-      block.style.translate = `0 ${Math.max(y(prev) + 4 + h, (y(prev) + rule + h) / 2, 467) - bottom}px`;  // 467 of 551: the summary slide's takeaway
-    };
-    placeTakeaway(Reveal.getCurrentSlide());
-    document.fonts.ready.then(() => placeTakeaway(Reveal.getCurrentSlide()));
-    if (print) slides.forEach(placeTakeaway);
-    ["fragmentshown", "fragmenthidden"].forEach(ev => Reveal.on(ev, () => placeTakeaway(Reveal.getCurrentSlide())));
-    Reveal.on("slidechanged", e => {
-      const i = slides.indexOf(e.currentSlide), back = e.previousSlide && slides.indexOf(e.previousSlide) > i;
-      placeTakeaway(e.currentSlide);
-      if (!last[i]) return;
-      if (back || rapid) {
-        finish(i);
-        // reveal starts the background video after this event
-        video(e.currentSlide)?.addEventListener("play", ev => ev.target.pause(), { once: true });
-      } else {
-        show(i, last[i - 1]);
-        const v = video(e.currentSlide);
-        if (v) v.style.visibility = "";
-      }
-    });
   });
 </script>
 </body>
