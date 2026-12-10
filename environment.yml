@@ -30,6 +30,7 @@ dependencies:
   - joblib                   # forecast cache of tsfm_utils
   - folium                   # map of the bike counters
   - pytorch                  # foundation models
+  - torchaudio               # for braindecode: the PyPI wheel breaks on a newer conda pytorch
 
   # --- Notebooks ------------------------------------------------------------
   - jupyterlab

@@ -29,7 +29,7 @@ Each part has a notebook that runs on a free Colab GPU.
 The notebooks keep their outputs, so you can read them without running anything.
 To run them, choose a GPU runtime on Colab (*Runtime > Change runtime type*).
 On a CPU, the forecasting notebook switches to a fast mode with fewer forecast origins.
-The classification notebook needs the UCI HAR dataset: its first cell says where to put it.
+The classification notebook downloads the UCI HAR dataset (60 MB) on its first run.
 
 ## Slides
 
